@@ -1,0 +1,29 @@
+---
+import Base from '../layouts/Base.astro';
+import { books, podcasts, tools } from '../data/interests';
+
+const sections = [
+  { heading: 'Books', items: books },
+  { heading: 'Podcasts', items: podcasts },
+  { heading: 'Tools I swear by', items: tools },
+];
+---
+<Base title="Interests" description="Books, podcasts, and tools that have left a lasting mark on Sujay Kolpuru.">
+  <h1>Interests</h1>
+  <p>Books, podcasts, and tools that have left a lasting mark on me.</p>
+  <blockquote>We write our lives in the margins of what we read.</blockquote>
+
+  {sections.map((section) => (
+    <section>
+      <h2>{section.heading}</h2>
+      <ul class="list">
+        {section.items.map((item) => (
+          <li>
+            {item.url ? <a href={item.url}>{item.title}</a> : <span>{item.title}</span>}
+            {'author' in item && item.author && <span class="meta">{item.author}</span>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</Base>
