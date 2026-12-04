@@ -1,6 +1,6 @@
 # sujaykolpuru.com
 
-Source for [sujaykolpuru.com](https://sujaykolpuru.com), built with [Astro](https://astro.build) and deployed to GitHub Pages.
+Source for [sujaykolpuru.com](https://sujaykolpuru.com), built with [Astro](https://astro.build) and deployed on Vercel.
 
 ## Run locally
 
@@ -21,10 +21,9 @@ npm run build    # static output in dist/
 | Interests page (`/love`) lists | `src/data/interests.ts` |
 | Header, footer, page shell | `src/layouts/Base.astro` |
 | Styles (light and dark) | `src/styles/global.css` |
-| Custom domain | `public/CNAME` |
 
 When you change content, bump `updated` in `src/data/site.ts`.
 
 ## Deploy
 
-Every push to `main` runs `.github/workflows/deploy.yml`, which builds the site and publishes it to GitHub Pages. In the repo's **Settings → Pages**, the source must be set to **GitHub Actions**.
+Hosted on [Vercel](https://vercel.com) (project `sujayksite`), linked to this repo. Every push to `main` deploys to production; every other branch and pull request gets a preview URL.
