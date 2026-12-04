@@ -1,0 +1,13 @@
+---
+// Layout for Markdown pages: pass `title` (and optional `description`) in frontmatter.
+import Base from './Base.astro';
+const { frontmatter } = Astro.props;
+---
+<Base title={frontmatter.title} description={frontmatter.description}>
+  <div class="content">
+    <h1 class="page-title appear from-top">{frontmatter.heading ?? frontmatter.title}</h1>
+    <article class="prose appear" style="--delay: 0.1s">
+      <slot />
+    </article>
+  </div>
+</Base>
