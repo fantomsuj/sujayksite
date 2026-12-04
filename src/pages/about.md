@@ -1,7 +1,7 @@
 ---
 layout: ../layouts/Prose.astro
 title: About
-heading: About me
+heading: About Me
 description: Background on Sujay Kolpuru, a student at UNC-Chapel Hill and Duke studying computer science, business, and philosophy.
 ---
 

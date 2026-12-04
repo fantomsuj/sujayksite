@@ -2,21 +2,21 @@
 import Base from '../layouts/Base.astro';
 ---
 <Base>
-  <h1>Hi, I’m Sujay.</h1>
-  <p class="lede">
-    I’m a student, entrepreneur, musician, skateboarder, and investor, exploring how curiosity
-    turns into projects, companies, and communities.
-  </p>
-  <p>
-    I study computer science, business, and philosophy at UNC-Chapel Hill and Duke. Right now
-    I’m building a “curiosity copilot” that turns browser history into a personal knowledge
-    graph.
-  </p>
-
-  <h2>Around here</h2>
-  <ul class="list">
-    <li><a href="/about">About</a><span class="meta">Background and what I care about</span></li>
-    <li><a href="/now">Now</a><span class="meta">What I’m working on and learning</span></li>
-    <li><a href="/love">Interests</a><span class="meta">Books, podcasts, and tools</span></li>
-  </ul>
+  <section class="hero">
+    <h1 class="wordmark appear from-top" aria-label="Sujay K">SUJAYK</h1>
+    <p class="tagline appear" style="--delay: 0.1s">
+      I’m Sujay — a student, entrepreneur, musician, skateboarder, and investor, exploring how
+      curiosity turns into projects, companies, and communities
+    </p>
+  </section>
+  <section class="home-body">
+    <img
+      class="appear"
+      style="--delay: 0.2s"
+      src="/i-think.jpg"
+      width="483"
+      height="378"
+      alt="Charles Darwin's 1837 “I think” notebook sketch of a branching tree of life"
+    />
+  </section>
 </Base>

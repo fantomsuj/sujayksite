@@ -20,7 +20,8 @@ npm run build    # static output in dist/
 | Now page | `src/pages/now.md` |
 | Interests page (`/love`) lists | `src/data/interests.ts` |
 | Header, footer, page shell | `src/layouts/Base.astro` |
-| Styles (light and dark) | `src/styles/global.css` |
+| Styles (colors, fonts, grain, animations) | `src/styles/global.css` |
+| Home page image | `public/i-think.jpg` |
 
 When you change content, bump `updated` in `src/data/site.ts`.
 

@@ -1,4 +1,7 @@
 ---
+import '@fontsource/big-shoulders/400.css';
+import '@fontsource/big-shoulders-display/400';
+import '@fontsource/jetbrains-mono/400.css';
 import '../styles/global.css';
 import { site, nav } from '../data/site';
 
@@ -11,11 +14,8 @@ const { title, description = site.description } = Astro.props;
 const pageTitle = title ? `${title} · ${site.name}` : site.name;
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const canonical = new URL(Astro.url.pathname, Astro.site);
-const updated = new Date(`${site.updated}T12:00:00Z`).toLocaleDateString('en-US', {
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
+const [y, m, d] = site.updated.split('-');
+const updated = `${m}/${d}/${y}`;
 ---
 <!doctype html>
 <html lang="en">
@@ -30,32 +30,29 @@ const updated = new Date(`${site.updated}T12:00:00Z`).toLocaleDateString('en-US'
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:type" content="website" />
-    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#000000" />
   </head>
   <body>
-    <div class="page">
-      <header class="site-header">
-        <a class="wordmark" href="/">{site.name}</a>
-        <nav aria-label="Main">
-          {nav.map((item) => (
-            <a href={item.href} aria-current={path === item.href ? 'page' : undefined}>
-              {item.label}
-            </a>
-          ))}
-        </nav>
-      </header>
+    <div class="grain" aria-hidden="true"></div>
+    <header class="site-header">
+      <nav aria-label="Main">
+        {nav.map((item) => (
+          <a href={item.href} aria-current={path === item.href ? 'page' : undefined}>
+            {item.label}
+          </a>
+        ))}
+      </nav>
+    </header>
 
-      <main>
-        <slot />
-      </main>
+    <main>
+      <slot />
+    </main>
 
-      <footer class="site-footer">
-        <ul>
-          <li><a href={`mailto:${site.email}`}>Email</a></li>
-          <li><a href={site.linkedin} rel="me">LinkedIn</a></li>
-        </ul>
-        <p>Updated {updated}</p>
-      </footer>
-    </div>
+    <footer class="site-footer appear" style="--delay: 0.2s">
+      <a href={`mailto:${site.email}`}>{site.email}</a>
+      <a href={site.linkedin} rel="me">LinkedIn</a>
+      <span class="spacer"></span>
+      <span>Last Updated: {updated}</span>
+    </footer>
   </body>
 </html>

@@ -3,27 +3,32 @@ import Base from '../layouts/Base.astro';
 import { books, podcasts, tools } from '../data/interests';
 
 const sections = [
-  { heading: 'Books', items: books },
-  { heading: 'Podcasts', items: podcasts },
-  { heading: 'Tools I swear by', items: tools },
+  { heading: 'Books', items: books, numbered: false },
+  { heading: 'Podcasts', items: podcasts, numbered: true },
+  { heading: 'Tools I Swear By', items: tools, numbered: false },
 ];
 ---
 <Base title="Interests" description="Books, podcasts, and tools that have left a lasting mark on Sujay Kolpuru.">
-  <h1>Interests</h1>
-  <p>Books, podcasts, and tools that have left a lasting mark on me.</p>
-  <blockquote>We write our lives in the margins of what we read.</blockquote>
+  <div class="content">
+    <h1 class="page-title appear from-top">Interests</h1>
+    <p class="intro appear" style="--delay: 0.1s">
+      Below is a list of books and podcasts that have left a lasting mark on me. As the adage
+      goes, ‘we write our lives in the margins of what we read.’
+    </p>
 
-  {sections.map((section) => (
-    <section>
-      <h2>{section.heading}</h2>
-      <ul class="list">
-        {section.items.map((item) => (
-          <li>
-            {item.url ? <a href={item.url}>{item.title}</a> : <span>{item.title}</span>}
-            {'author' in item && item.author && <span class="meta">{item.author}</span>}
-          </li>
-        ))}
-      </ul>
-    </section>
-  ))}
+    {sections.map((section, i) => (
+      <section class="appear" style={`--delay: ${0.15 + i * 0.05}s`}>
+        {i === 0 ? <p class="label">{section.heading}</p> : <h2>{section.heading}</h2>}
+        <ul class="list">
+          {section.items.map((item, n) => (
+            <li>
+              {section.numbered && <span class="num">{n + 1}. </span>}
+              {item.url ? <a href={item.url}>{item.title}</a> : <span class="item">{item.title}</span>}
+              {'author' in item && item.author && <span class="by"> - {item.author}</span>}
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
 </Base>

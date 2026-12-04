@@ -1,7 +1,6 @@
 ---
 layout: ../layouts/Prose.astro
 title: Now
-heading: What I’m doing now
 description: What Sujay Kolpuru is working on and learning right now.
 ---
 
@@ -16,8 +15,7 @@ Right now that looks like:
 ## What I’m learning
 
 <div class="card">
-  <p class="label">Decentralized energy resources</p>
+  <p class="kicker">Decentralized Energy Resources</p>
   <p><a href="https://www.dertaskforce.com/">DER Task Force</a>: exploring the future of the grid.</p>
 </div>
 
-<p class="muted">This is a <a href="https://nownownow.com/about">now page</a>.</p>
