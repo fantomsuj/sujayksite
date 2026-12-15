@@ -1,26 +1,31 @@
-/* Theme carried over from the original Framer site:
-   black background, film-grain overlay, Big Shoulders display type,
-   JetBrains Mono body text, and springy fade-in animations. */
+/* Theme matched to the original Framer site (dynamic-cogwheel-029448.framer.app):
+   black page, 0.15-opacity grain over everything with a dark corner gradient,
+   Big Shoulders titles, JetBrains Mono text at 18/14/12px with 2em line height,
+   48/36/24px page padding at the 1480/810 breakpoints, and spring-like
+   fade-and-slide entrances. */
 :root {
   --bg: #000;
-  --hero-bg: #161616;
   --text: #b3b3b3;
-  --bright: rgb(247, 255, 247);
+  --bright: #f7fff7;
   --dim: #6b6b6b;
-  --rule: #1f1f1f;
-  --display: 'Big Shoulders Display', 'Big Shoulders', 'Arial Narrow', sans-serif;
-  --wordmark: 'Big Shoulders', 'Big Shoulders Display', 'Arial Narrow', sans-serif;
+  --rule: #222;
+  --title-font: 'Big Shoulders', 'Arial Narrow', sans-serif;
+  --heading-font: 'Big Shoulders Display', 'Big Shoulders', 'Arial Narrow', sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
   --pad: 48px;
+  --gap: 48px;
+  --body: 18px;
+  --title: 96px;
+  --list: 28px;
   --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
   color-scheme: dark;
 }
 
-@media (max-width: 1100px) {
-  :root { --pad: 36px; }
+@media (max-width: 1479px) {
+  :root { --pad: 36px; --gap: 36px; --body: 14px; --title: 72px; --list: 24px; }
 }
-@media (max-width: 640px) {
-  :root { --pad: 24px; }
+@media (max-width: 809px) {
+  :root { --pad: 24px; --gap: 24px; --body: 12px; --title: 60px; --list: 16px; }
 }
 
 *,
@@ -36,26 +41,38 @@ html {
 
 body {
   margin: 0;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
   background: var(--bg);
   color: var(--text);
   font-family: var(--mono);
-  font-size: 18px;
+  font-size: var(--body);
   line-height: 2;
   -webkit-font-smoothing: antialiased;
 }
 
-/* Film grain over everything, like the original's noise background. */
+/* Grain and corner shading sit above the content, as on the original. */
 .grain {
   position: fixed;
   inset: 0;
   z-index: 50;
   pointer-events: none;
-  opacity: 0.15;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 -0.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background: linear-gradient(220deg, rgba(0, 0, 0, 0) 60%, rgba(0, 0, 0, 0.45) 120%);
+}
+
+.grain::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('/grain.png') repeat;
   background-size: 256px;
+  opacity: 0.15;
+}
+
+.page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: var(--pad);
+  gap: var(--gap);
 }
 
 main {
@@ -77,65 +94,42 @@ a:focus-visible {
   outline-offset: 4px;
 }
 
-/* Header: four links spread across the width */
-.site-header {
-  position: sticky;
-  top: 0;
-  z-index: 40;
-  background: var(--bg);
-  padding: 24px var(--pad);
-}
-
+/* Header: four links spread edge to edge */
 .site-header nav {
-  max-width: 1100px;
-  margin: 0 auto;
   display: flex;
   justify-content: space-between;
-  font-size: 14px;
 }
 
 .site-header nav a[aria-current='page'] {
   color: var(--bright);
 }
 
-/* Page content */
-.content {
-  padding: 48px var(--pad) 0;
-}
-
+/* Titles and headings */
 .page-title {
-  font-family: var(--display);
+  font-family: var(--title-font);
   font-weight: 400;
-  font-size: clamp(64px, 9vw, 96px);
-  line-height: 1;
-  letter-spacing: -0.02em;
+  font-size: var(--title);
+  line-height: 1.2;
+  letter-spacing: -0.04em;
   color: var(--bright);
-  margin: 0 0 56px;
+  margin: 0 0 var(--gap);
 }
 
 h2 {
-  font-family: var(--display);
+  font-family: var(--heading-font);
   font-weight: 400;
-  font-size: 28px;
-  line-height: 1.2;
-  color: var(--text);
-  margin: 48px 0 20px;
+  font-size: 24px;
+  line-height: 1;
+  color: #fff;
+  margin: var(--gap) 0 calc(var(--gap) / 2);
 }
 
 p {
   margin: 0 0 20px;
 }
 
-.prose {
-  max-width: 72ch;
-}
-
-.prose a,
-.intro a {
+.prose a {
   color: var(--bright);
-  text-decoration: underline;
-  text-decoration-color: var(--dim);
-  text-underline-offset: 0.25em;
 }
 
 .prose ul {
@@ -144,32 +138,35 @@ p {
   list-style: none;
 }
 
-.prose li {
-  padding-left: 1.5em;
-  position: relative;
+/* About: three columns on wide screens */
+.columns {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--gap);
 }
 
-.prose li::before {
-  content: '→';
-  position: absolute;
-  left: 0;
-  color: var(--dim);
+.columns p {
+  margin: 0;
 }
 
-.muted {
-  color: var(--dim);
+@media (max-width: 809px) {
+  .columns {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
 }
 
-/* Lists on the Interests page */
+/* Interests lists */
+h2.bold {
+  font-weight: 700;
+}
+
 .intro {
-  font-size: 14px;
-  max-width: 90ch;
+  margin-top: calc(var(--gap) * 2);
 }
 
 .label {
-  font-size: 14px;
-  color: var(--dim);
-  margin: 40px 0 8px;
+  margin: 0 0 8px;
 }
 
 .list {
@@ -179,107 +176,122 @@ p {
 }
 
 .list li {
-  font-size: clamp(18px, 2vw, 22px);
-  line-height: 1.6;
-  padding: 14px 0;
+  font-size: var(--list);
+  line-height: 1.5;
+  padding: calc(var(--list) * 0.8) 0;
 }
 
-.list .num {
-  color: var(--dim);
+/* Now: "What I'm learning" rows */
+.learning {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px var(--gap);
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--rule);
 }
 
-.list a,
-.list .item {
-  color: var(--text);
-}
-
-.list a:hover {
+.learning > :first-child {
   color: var(--bright);
 }
 
-.list .by {
-  color: var(--dim);
+@media (max-width: 809px) {
+  .learning {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
 }
 
-/* "What I'm learning" card */
-.card {
-  border: 1px solid var(--rule);
-  background: #0b0b0b;
-  padding: 20px 24px;
-  margin-bottom: 20px;
-  transition: border-color 0.2s;
-}
-
-.card:hover {
-  border-color: #3a3a3a;
-}
-
-.card p {
-  margin: 0;
-}
-
-.card .kicker {
-  font-size: 13px;
-  color: var(--dim);
-}
-
-/* Home hero */
-.hero {
-  background: var(--hero-bg);
-  padding: 72px var(--pad) 16px;
-  overflow: hidden;
+/* Home */
+.wordmark-wrap {
+  container-type: inline-size;
 }
 
 .wordmark {
   display: block;
   margin: 0;
-  font-family: var(--wordmark);
+  font-family: var(--title-font);
   font-weight: 400;
-  /* Sized so the five letters span the full width. */
-  font-size: calc((100vw - 2 * var(--pad)) / 2.16);
-  /* Room for the K's overhang, which background-clip would otherwise cut off. */
-  padding-right: 0.06em;
-  margin-right: -0.06em;
+  /* Sized so the five letters span the column, like Framer's fit-text. */
+  font-size: calc(100cqw / 2.16);
   line-height: 0.86;
   letter-spacing: -0.04em;
   white-space: nowrap;
-  background: linear-gradient(100deg, #8c8c8c 0%, #e6e6e6 45%, var(--bright) 70%);
+  /* Slightly grey, lighter to the right, as the original reads under its grain. */
+  background: linear-gradient(90deg, #c2c2c2, #dedede);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  padding-right: 0.06em;
+  margin-right: -0.06em;
 }
 
 .tagline {
-  margin: 48px 0 0;
-  font-size: 16px;
-  max-width: 110ch;
+  margin: var(--gap) 0 0;
 }
 
-.home-body {
-  padding: 16px var(--pad) 0;
-}
-
-.home-body img {
+.sketch {
   display: block;
-  width: min(485px, 100%);
+  width: 485px;
+  max-width: 100%;
   height: auto;
-  filter: grayscale(1);
+  aspect-ratio: 485 / 381;
+  object-fit: cover;
+  border: 1px solid var(--rule);
 }
 
-/* Footer */
+/* On mid-size screens the original home page lives in the left half. */
+@media (min-width: 810px) and (max-width: 1479px) {
+  body.home .page {
+    width: 50%;
+  }
+}
+
+@media (max-width: 809px) {
+  .sketch {
+    width: 309px;
+    aspect-ratio: 309 / 312;
+  }
+}
+
+/* Footer: email on the left, LinkedIn and date on the right */
 .site-footer {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px 32px;
-  padding: 64px var(--pad) 40px;
-  font-size: 14px;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px var(--gap);
 }
 
-.site-footer .spacer {
-  flex: 1;
+.site-footer div {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-/* Entrance animation: fade + slide with a soft spring, as on the original. */
+.site-footer div:last-child {
+  align-items: flex-end;
+}
+
+body.home .site-footer,
+.site-footer.stacked {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+body.home .site-footer div:last-child {
+  align-items: flex-start;
+}
+
+@media (max-width: 1479px) {
+  .site-footer {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .site-footer div:last-child {
+    align-items: flex-start;
+  }
+}
+
+/* Entrance animation: fade + 48px slide with a soft spring. */
 .appear {
   animation: appear-up 0.9s var(--ease-spring) both;
   animation-delay: var(--delay, 0s);
@@ -306,23 +318,5 @@ p {
 @media (prefers-reduced-motion: reduce) {
   .appear {
     animation: none;
-  }
-}
-
-@media (max-width: 640px) {
-  body {
-    font-size: 15px;
-  }
-  .site-header nav {
-    font-size: 13px;
-  }
-  .page-title {
-    margin-bottom: 40px;
-  }
-  .tagline {
-    font-size: 13px;
-  }
-  .hero {
-    padding-top: 48px;
   }
 }

@@ -13,12 +13,13 @@ export const podcasts = [
   { title: 'Dialectic', author: 'Jackson Dahl' },
   { title: 'The Tim Ferriss Show', url: 'https://tim.blog/podcast/' },
   { title: "Lenny's Podcast", url: 'https://www.lennysnewsletter.com/podcast' },
-  { title: 'A Cheeky Pint', author: 'John Collison', url: 'https://www.youtube.com/playlist?list=PLcoWp8pBTM3ATMYLP-hFIhJORSw-nFOiY' },
+  { title: 'A Cheeky Pint with John Collison', url: 'https://www.youtube.com/playlist?list=PLcoWp8pBTM3ATMYLP-hFIhJORSw-nFOiY' },
   { title: 'Dwarkesh Podcast', url: 'https://www.dwarkesh.com/' },
 ];
 
 export const tools = [
   { title: 'Notion', url: 'https://www.notion.com/' },
+  { title: 'Wispr Flow', url: 'https://wisprflow.ai/' },
   { title: 'Reader by Readwise', url: 'https://readwise.io/' },
   { title: 'Arc Browser', url: 'https://arc.net/' },
   { title: 'Spark Mail', url: 'https://sparkmailapp.com/' },

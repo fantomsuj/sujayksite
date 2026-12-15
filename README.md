@@ -16,8 +16,8 @@ npm run build    # static output in dist/
 | --- | --- |
 | Name, email, LinkedIn, "Updated" date | `src/data/site.ts` |
 | Home page | `src/pages/index.astro` |
-| About page | `src/pages/about.md` |
-| Now page | `src/pages/now.md` |
+| About page | `src/pages/about.astro` |
+| Now page | `src/pages/now.astro` |
 | Interests page (`/love`) lists | `src/data/interests.ts` |
 | Header, footer, page shell | `src/layouts/Base.astro` |
 | Styles (colors, fonts, grain, animations) | `src/styles/global.css` |

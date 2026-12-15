@@ -1,16 +1,18 @@
 ---
-import '@fontsource/big-shoulders/400.css';
+import '@fontsource/big-shoulders/400';
 import '@fontsource/big-shoulders-display/400';
-import '@fontsource/jetbrains-mono/400.css';
+import '@fontsource/big-shoulders-display/700';
+import '@fontsource/jetbrains-mono/400';
 import '../styles/global.css';
 import { site, nav } from '../data/site';
 
 interface Props {
   title?: string;
   description?: string;
+  home?: boolean;
 }
 
-const { title, description = site.description } = Astro.props;
+const { title, description = site.description, home = false } = Astro.props;
 const pageTitle = title ? `${title} · ${site.name}` : site.name;
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const canonical = new URL(Astro.url.pathname, Astro.site);
@@ -32,27 +34,32 @@ const updated = `${m}/${d}/${y}`;
     <meta property="og:type" content="website" />
     <meta name="theme-color" content="#000000" />
   </head>
-  <body>
+  <body class:list={{ home }}>
     <div class="grain" aria-hidden="true"></div>
-    <header class="site-header">
-      <nav aria-label="Main">
-        {nav.map((item) => (
-          <a href={item.href} aria-current={path === item.href ? 'page' : undefined}>
-            {item.label}
-          </a>
-        ))}
-      </nav>
-    </header>
+    <div class="page">
+      <header class="site-header appear from-top">
+        <nav aria-label="Main">
+          {nav.map((item) => (
+            <a href={item.href} aria-current={path === item.href ? 'page' : undefined}>
+              {item.label}
+            </a>
+          ))}
+        </nav>
+      </header>
 
-    <main>
-      <slot />
-    </main>
+      <main>
+        <slot />
+      </main>
 
-    <footer class="site-footer appear" style="--delay: 0.2s">
-      <a href={`mailto:${site.email}`}>{site.email}</a>
-      <a href={site.linkedin} rel="me">LinkedIn</a>
-      <span class="spacer"></span>
-      <span>Last Updated: {updated}</span>
-    </footer>
+      <footer class="site-footer appear" style="--delay: 0.2s">
+        <div>
+          <a href={`mailto:${site.email}`}>{site.email}</a>
+        </div>
+        <div>
+          <a href={site.linkedin} rel="me">LinkedIn</a>
+          <span>Last Updated: {updated}</span>
+        </div>
+      </footer>
+    </div>
   </body>
 </html>
