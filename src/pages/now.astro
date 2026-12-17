@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 ---
 <Base title="Now" description="What am I up to now?">
   <h1 class="page-title appear from-top">Now</h1>
-  <div class="prose appear" style="--delay: 0.1s">
+  <div class="prose appear">
     <p>
       I’m exploring how to turn messy browser history into a personal knowledge graph — a kind of
       “curiosity copilot” that helps you see patterns in what you read, remember what matters, and
@@ -17,9 +17,9 @@ import Base from '../layouts/Base.astro';
     </ul>
   </div>
 
-  <section class="appear" style="--delay: 0.15s">
-    <h2>What I’m learning</h2>
-    <a class="learning" href="https://www.dertaskforce.com/">
+  <section>
+    <h2 class="appear" style="--delay: 0.3s">What I’m learning</h2>
+    <a class="learning appear" style="--delay: 0.4s" href="https://www.dertaskforce.com/">
       <span>Decentralized Energy Resources</span>
       <span>DER Task Force</span>
       <span>Exploring the future of the grid.</span>

@@ -22,5 +22,6 @@ export const tools = [
   { title: 'Wispr Flow', url: 'https://wisprflow.ai/' },
   { title: 'Reader by Readwise', url: 'https://readwise.io/' },
   { title: 'Arc Browser', url: 'https://arc.net/' },
-  { title: 'Spark Mail', url: 'https://sparkmailapp.com/' },
+  { title: 'Hex Keyboard (esp. on iPhone Duo)', url: 'https://anoma.ly/hex/iphone' },
+  { title: 'Avec', url: 'https://avec.ai/' },
 ];
