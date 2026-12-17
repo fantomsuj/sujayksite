@@ -181,6 +181,31 @@ h2.bold {
   padding: calc(var(--list) * 0.8) 0;
 }
 
+/* Now: "What I'm reading" */
+.reading {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.reading img {
+  width: 64px;
+  height: auto;
+  flex: none;
+  filter: grayscale(0.2);
+}
+
+.reading-title,
+.reading-author {
+  display: block;
+}
+
+.reading-title {
+  color: var(--bright);
+}
+
 /* Now: "What I'm learning" rows */
 .learning {
   display: grid;
