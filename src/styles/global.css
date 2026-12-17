@@ -299,6 +299,20 @@ h2.bold {
   }
 }
 
+/* Monochrome icon beside a link; it takes the link's colour, so it turns
+   bright on hover like the text. */
+.with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+}
+
+.with-icon .icon {
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+}
+
 /* Footer: email on the left, LinkedIn and date on the right */
 .site-footer {
   display: flex;
