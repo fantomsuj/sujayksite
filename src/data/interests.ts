@@ -23,7 +23,7 @@ export const tools = [
   { title: 'Notion', url: 'https://www.notion.com/' },
   { title: 'Wispr Flow', url: 'https://wisprflow.ai/' },
   { title: 'Reader by Readwise', url: 'https://readwise.io/' },
-  { title: 'Arc Browser', url: 'https://arc.net/' },
+  { title: 'Aside (previously Arc, RIP)', url: 'https://aside.com/' },
   { title: 'Hex Keyboard (esp. on iPhone Duo)', url: 'https://anoma.ly/hex/iphone' },
   { title: 'Avec', url: 'https://avec.ai/' },
 ];
