@@ -29,6 +29,11 @@ export const building: Project[] = [
       'Pins your most important Notion page above everything else, so it stays in sight while you work.',
     kind: 'Mac app',
   },
+  {
+    name: 'Twine',
+    summary: 'A contacts app for remembering the people you meet and staying connected with them.',
+    kind: 'App · in progress',
+  },
 ];
 
 export const earlier: Project[] = [
