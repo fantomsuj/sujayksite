@@ -3,6 +3,8 @@
 export interface Project {
   name: string;
   url?: string;
+  /** Extra links shown beside the main one, for projects with more than one site. */
+  also?: string[];
   summary: string;
   kind: string;
 }
@@ -31,7 +33,8 @@ export const building: Project[] = [
   },
   {
     name: 'UNC & Duke Course MCPs',
-    url: 'https://dukemcp.com/',
+    url: 'https://uncmcp.app/',
+    also: ['https://dukemcp.com/'],
     summary:
       'Plug-ins that let ChatGPT, Claude, Gemini or Grok search classes, check seats and prerequisites, and build a schedule at UNC and Duke.',
     kind: 'MCP servers',

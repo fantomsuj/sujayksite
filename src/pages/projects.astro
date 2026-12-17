@@ -26,7 +26,9 @@ const host = (url: string) => new URL(url).hostname.replace(/^www\./, '');
             <span class="project-summary">{p.summary}</span>
             <span class="project-meta">
               {p.kind}
-              {p.url && <> · <a href={p.url}>{host(p.url)} ↗</a></>}
+              {[p.url, ...(p.also ?? [])].filter(Boolean).map((u) => (
+                <> · <a href={u}>{host(u!)} ↗</a></>
+              ))}
             </span>
           </li>
         ))}
