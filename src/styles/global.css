@@ -1,0 +1,381 @@
+/* Theme matched to the original Framer site (dynamic-cogwheel-029448.framer.app):
+   black page, 0.15-opacity grain over everything with a dark corner gradient,
+   Big Shoulders titles, JetBrains Mono text at 18/14/12px with 2em line height,
+   48/36/24px page padding at the 1480/810 breakpoints, and spring-like
+   fade-and-slide entrances. */
+:root {
+  --bg: #000;
+  --text: #b3b3b3;
+  --bright: #f7fff7;
+  --dim: #6b6b6b;
+  --rule: #222;
+  --title-font: 'Big Shoulders', 'Arial Narrow', sans-serif;
+  --heading-font: 'Big Shoulders Display', 'Big Shoulders', 'Arial Narrow', sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+  --pad: 48px;
+  --gap: 48px;
+  --body: 18px;
+  --title: 96px;
+  --list: 28px;
+  /* Framer's spring (stiffness 200, damping 30, mass 1), sampled for CSS. */
+  --spring: linear(0, 0.0872, 0.2534, 0.4226, 0.5676, 0.6826, 0.7701, 0.8349, 0.8821, 0.9161,
+    0.9405, 0.9579, 0.9702, 0.979, 0.9852, 0.9895, 0.9926, 0.9948, 0.9963, 0.9974, 1);
+  --spring-time: 0.7s;
+  color-scheme: dark;
+}
+
+@media (max-width: 1479px) {
+  :root { --pad: 36px; --gap: 36px; --body: 14px; --title: 72px; --list: 24px; }
+}
+@media (max-width: 809px) {
+  :root { --pad: 24px; --gap: 24px; --body: 12px; --title: 60px; --list: 16px; }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  background: var(--bg);
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: var(--body);
+  line-height: 2;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Grain and corner shading sit above the content, as on the original. */
+.grain {
+  position: fixed;
+  inset: 0;
+  /* Cover the page even while a phone's address bar collapses. */
+  height: 100lvh;
+  z-index: 50;
+  pointer-events: none;
+  background: linear-gradient(220deg, rgba(0, 0, 0, 0) 60%, rgba(0, 0, 0, 0.45) 120%);
+}
+
+.grain::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('/grain.png') repeat;
+  background-size: 256px;
+  opacity: 0.15;
+}
+
+.page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: var(--pad);
+  gap: var(--gap);
+}
+
+main {
+  flex: 1;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+a:hover {
+  color: var(--bright);
+}
+
+a:focus-visible {
+  outline: 1px solid var(--bright);
+  outline-offset: 4px;
+}
+
+/* Header: four links spread edge to edge */
+.site-header nav {
+  display: flex;
+  justify-content: space-between;
+}
+
+.site-header nav a[aria-current='page'] {
+  color: var(--bright);
+}
+
+/* Titles and headings */
+.page-title {
+  font-family: var(--title-font);
+  font-weight: 400;
+  font-size: var(--title);
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+  color: var(--bright);
+  margin: 0 0 var(--gap);
+}
+
+h2 {
+  font-family: var(--heading-font);
+  font-weight: 400;
+  font-size: 24px;
+  line-height: 1;
+  color: #fff;
+  margin: var(--gap) 0 calc(var(--gap) / 2);
+}
+
+p {
+  margin: 0 0 20px;
+}
+
+.prose a {
+  color: var(--bright);
+}
+
+.prose ul {
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+
+/* About: three columns on wide screens */
+.columns {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--gap);
+}
+
+.columns p {
+  margin: 0;
+}
+
+@media (max-width: 809px) {
+  .columns {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+}
+
+/* Interests lists */
+h2.bold {
+  font-weight: 700;
+}
+
+.intro {
+  margin-top: calc(var(--gap) * 2);
+}
+
+.label {
+  margin: 0 0 8px;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.list li {
+  font-size: var(--list);
+  line-height: 1.5;
+  padding: calc(var(--list) * 0.8) 0;
+  overflow: hidden;
+}
+
+/* Hover fold-out, as on the original: a 2px tick standing on its end just
+   off the left edge swings down into a 24px dash while the title slides
+   36px right to make room. */
+.list a {
+  position: relative;
+  display: inline-block;
+  transition: transform var(--spring-time) var(--spring);
+}
+
+.list a::before {
+  content: '';
+  position: absolute;
+  top: calc(50% - 1px);
+  left: -24px;
+  width: 36px;
+  height: 2px;
+  background: var(--bright);
+  transform: rotate(-90deg);
+  transition:
+    transform var(--spring-time) var(--spring),
+    left var(--spring-time) var(--spring),
+    width var(--spring-time) var(--spring);
+}
+
+.list a:hover,
+.list a:focus-visible {
+  transform: translateX(36px);
+}
+
+.list a:hover::before,
+.list a:focus-visible::before {
+  left: -36px;
+  width: 24px;
+  transform: none;
+}
+
+/* Now: "What I'm learning" rows */
+.learning {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px var(--gap);
+  padding-bottom: 12px;
+  border-bottom: 1px solid #808080;
+}
+
+.learning > :first-child {
+  color: var(--bright);
+}
+
+@media (max-width: 809px) {
+  .learning {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+
+/* Home */
+.wordmark-wrap {
+  container-type: inline-size;
+}
+
+.wordmark {
+  display: block;
+  margin: 0;
+  font-family: var(--title-font);
+  font-weight: 400;
+  /* Sized so the five letters span the column, like Framer's fit-text. */
+  font-size: calc(100cqw / 2.16);
+  line-height: 0.86;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+  /* Slightly grey, lighter to the right, as the original reads under its grain. */
+  background: linear-gradient(90deg, #c2c2c2, #dedede);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  padding-right: 0.06em;
+  margin-right: -0.06em;
+}
+
+.tagline {
+  margin: var(--gap) 0 0;
+}
+
+.sketch {
+  display: block;
+  width: 485px;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 485 / 381;
+  object-fit: cover;
+  border: 1px solid var(--rule);
+}
+
+/* On mid-size screens the original home page lives in the left half. */
+@media (min-width: 810px) and (max-width: 1479px) {
+  body.home .page {
+    width: 50%;
+  }
+}
+
+@media (max-width: 809px) {
+  .sketch {
+    width: 309px;
+    aspect-ratio: 309 / 312;
+    margin-top: var(--gap);
+  }
+  body.home main {
+    padding-bottom: var(--gap);
+  }
+}
+
+/* Footer: email on the left, LinkedIn and date on the right */
+.site-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px var(--gap);
+}
+
+.site-footer div {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.site-footer div:last-child {
+  align-items: flex-end;
+}
+
+body.home .site-footer,
+.site-footer.stacked {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+body.home .site-footer div:last-child {
+  align-items: flex-start;
+}
+
+@media (max-width: 1479px) {
+  .site-footer {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .site-footer div:last-child {
+    align-items: flex-start;
+  }
+}
+
+/* Entrance animation: fade + 48px slide on Framer's spring. Like the
+   original, each block plays when it scrolls into view (blocks already on
+   screen play at load), once. Without JavaScript everything just shows. */
+.appear {
+  animation: appear-up var(--spring-time) var(--spring) both;
+  animation-delay: var(--delay, 0s);
+}
+
+.appear.from-top {
+  animation-name: appear-down;
+}
+
+.js .appear:not(.in) {
+  animation: none;
+  opacity: 0;
+}
+
+@keyframes appear-up {
+  from {
+    opacity: 0;
+    transform: perspective(1200px) translateY(48px);
+  }
+}
+
+@keyframes appear-down {
+  from {
+    opacity: 0;
+    transform: perspective(1200px) translateY(-48px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .appear,
+  .js .appear:not(.in) {
+    animation: none;
+    opacity: 1;
+  }
+  .list a,
+  .list a::before {
+    transition: none;
+  }
+}

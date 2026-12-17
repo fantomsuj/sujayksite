@@ -1,0 +1,34 @@
+---
+import Base from '../layouts/Base.astro';
+import { books, podcasts, tools } from '../data/interests';
+---
+<Base footerDelay={0.3} title="Interests" description="Books, podcasts, and tools that have left a lasting mark on Sujay Kolpuru.">
+  <h1 class="page-title appear from-top">Interests</h1>
+  <section class="appear" style="--delay: 0.2s">
+    <p class="intro">
+    Below is a list of books and podcasts that have left a lasting mark on me. As the adage goes,
+    ‘we write our lives in the margins of what we read.’
+    </p>
+    <p class="label">Books</p>
+    <ul class="list">
+      {books.map((b) => <li><a href={b.url}>{b.title} - {b.author}</a></li>)}
+    </ul>
+  </section>
+
+  <section class="appear">
+    <h2 class="bold">Podcasts</h2>
+    <ul class="list">
+      {podcasts.map((p, i) => {
+        const text = `${i + 1}. ${p.title}${p.author ? ` - ${p.author}` : ''}`;
+        return <li>{p.url ? <a href={p.url}>{text}</a> : text}</li>;
+      })}
+    </ul>
+  </section>
+
+  <section class="appear" style="--delay: 0.1s">
+    <h2 class="bold">Tools I Swear By</h2>
+    <ul class="list">
+      {tools.map((t) => <li><a href={t.url}>{t.title}</a></li>)}
+    </ul>
+  </section>
+</Base>

@@ -1,0 +1,89 @@
+---
+import '@fontsource/big-shoulders/400';
+import '@fontsource/big-shoulders-display/400';
+import '@fontsource/big-shoulders-display/700';
+import '@fontsource/jetbrains-mono/400';
+import '../styles/global.css';
+import { site, nav } from '../data/site';
+
+interface Props {
+  title?: string;
+  description?: string;
+  home?: boolean;
+  /** Entrance delay for the footer; leave out for no entrance (as on About and Now). */
+  footerDelay?: number;
+}
+
+const { title, description = site.description, home = false, footerDelay } = Astro.props;
+const pageTitle = title ? `${title} · ${site.name}` : site.name;
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const [y, m, d] = site.updated.split('-');
+const updated = `${m}/${d}/${y}`;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:type" content="website" />
+    <meta name="theme-color" content="#000000" />
+    <script is:inline>document.documentElement.classList.add('js');</script>
+  </head>
+  <body class:list={{ home }}>
+    <div class="grain" aria-hidden="true"></div>
+    <div class="page">
+      <header class="site-header appear from-top" style="--delay: 0.1s">
+        <nav aria-label="Main">
+          {nav.map((item) => (
+            <a href={item.href} aria-current={path === item.href ? 'page' : undefined}>
+              {item.label}
+            </a>
+          ))}
+        </nav>
+      </header>
+
+      <main>
+        <slot />
+      </main>
+
+      <footer
+        class:list={['site-footer', { appear: footerDelay !== undefined }]}
+        style={footerDelay !== undefined ? `--delay: ${footerDelay}s` : undefined}
+      >
+        <div>
+          <a href={`mailto:${site.email}`}>{site.email}</a>
+        </div>
+        <div>
+          <a href={site.linkedin} rel="me">LinkedIn</a>
+          <span>Last Updated: {updated}</span>
+        </div>
+      </footer>
+    </div>
+    <script is:inline>
+      (() => {
+        const els = document.querySelectorAll('.appear');
+        if (!('IntersectionObserver' in window)) {
+          els.forEach((el) => el.classList.add('in'));
+          return;
+        }
+        const io = new IntersectionObserver((entries) => {
+          for (const e of entries) {
+            if (e.isIntersecting) {
+              e.target.classList.add('in');
+              io.unobserve(e.target);
+            }
+          }
+        });
+        els.forEach((el) => io.observe(el));
+      })();
+    </script>
+  </body>
+</html>
