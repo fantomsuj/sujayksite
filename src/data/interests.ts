@@ -9,6 +9,8 @@ export const books = [
 ];
 
 export const podcasts = [
+  { title: 'Latent Space', author: 'swyx & Alessio', url: 'https://www.latent.space/podcast' },
+  { title: 'My First Million', author: 'Sam Parr & Shaan Puri', url: 'https://www.mfmpod.com/' },
   { title: 'Founders', author: 'David Senra', url: 'https://www.founderspodcast.com/' },
   { title: 'Dialectic', author: 'Jackson Dahl' },
   { title: 'The Tim Ferriss Show', url: 'https://tim.blog/podcast/' },
@@ -21,7 +23,7 @@ export const tools = [
   { title: 'Notion', url: 'https://www.notion.com/' },
   { title: 'Wispr Flow', url: 'https://wisprflow.ai/' },
   { title: 'Reader by Readwise', url: 'https://readwise.io/' },
-  { title: 'Arc Browser', url: 'https://arc.net/' },
+  { title: 'Aside (previously Arc, RIP)', url: 'https://aside.com/' },
   { title: 'Hex Keyboard (esp. on iPhone Duo)', url: 'https://anoma.ly/hex/iphone' },
   { title: 'Avec', url: 'https://avec.ai/' },
 ];
