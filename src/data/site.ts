@@ -6,11 +6,12 @@ export const site = {
   email: 'sujay.kolpuru@gmail.com',
   linkedin: 'https://www.linkedin.com/in/sujayk1/',
   // Bump this whenever you change the site's content.
-  updated: '2026-12-15',
+  updated: '2026-12-17',
 };
 
 export const nav = [
   { href: '/', label: 'Home' },
+  { href: '/projects', label: 'Projects' },
   { href: '/love', label: 'Interests' },
   { href: '/about', label: 'About' },
   { href: '/now', label: 'Now' },

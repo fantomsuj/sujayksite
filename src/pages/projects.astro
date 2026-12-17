@@ -1,0 +1,76 @@
+---
+import Base from '../layouts/Base.astro';
+import { building, earlier, type Project } from '../data/projects';
+
+const groups: { title: string; items: Project[] }[] = [
+  { title: 'Building', items: building },
+  { title: 'Earlier', items: earlier },
+];
+const host = (url: string) => new URL(url).hostname.replace(/^www\./, '');
+---
+<Base title="Projects" description="Things Sujay Kolpuru has built and is building.">
+  <h1 class="page-title appear from-top">Projects</h1>
+  <p class="intro appear" style="--delay: 0.1s">
+    Things I’ve built or am building, mostly tools for thinking, reading and keeping what you learn.
+  </p>
+
+  {groups.map((g, gi) => (
+    <section class="appear" style={`--delay: ${0.15 + gi * 0.05}s`}>
+      <h2 class="bold">{g.title}</h2>
+      <ul class="projects">
+        {g.items.map((p) => (
+          <li class="project">
+            {p.url ? (
+              <a class="project-name" href={p.url}>{p.name}</a>
+            ) : (
+              <span class="project-name">{p.name}</span>
+            )}
+            <span class="project-summary">{p.summary}</span>
+            <span class="project-meta">
+              {p.kind}
+              {p.url && <> · <a href={p.url}>{host(p.url)} ↗</a></>}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</Base>
+
+<style>
+  .projects {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* Same three-column row as "What I'm learning" on Now. */
+  .project {
+    display: grid;
+    grid-template-columns: 1fr 2fr 1fr;
+    gap: 12px var(--gap);
+    padding: 20px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .project-name {
+    font-size: var(--list);
+    line-height: 1.2;
+    color: var(--bright);
+  }
+
+  .project-meta {
+    color: var(--dim);
+    text-align: right;
+  }
+
+  @media (max-width: 809px) {
+    .project {
+      grid-template-columns: 1fr;
+      gap: 4px;
+    }
+    .project-meta {
+      text-align: left;
+    }
+  }
+</style>
