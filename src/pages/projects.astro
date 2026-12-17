@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import Favicon from '../components/Favicon.astro';
 import { building, earlier, type Project } from '../data/projects';
 
 const groups: { title: string; items: Project[] }[] = [
@@ -20,15 +21,15 @@ const host = (url: string) => new URL(url).hostname.replace(/^www\./, '');
       <ul class="projects">
         {g.items.map((p) => (
           <li class="project">
-            {p.url ? (
-              <a class="project-name" href={p.url}>{p.name}</a>
-            ) : (
-              <span class="project-name">{p.name}</span>
-            )}
+            <span class="project-name">
+              {p.url ? <a class="fold" href={p.url}><Favicon url={p.url} />{p.name}</a> : <span><Favicon />{p.name}</span>}
+            </span>
             <span class="project-summary">{p.summary}</span>
             <span class="project-meta">
               {p.kind}
-              {p.url && <> · <a href={p.url}>{host(p.url)} ↗</a></>}
+              {[p.url, ...(p.also ?? [])].filter(Boolean).map((u) => (
+                <> · <a href={u}>{host(u!)} ↗</a></>
+              ))}
             </span>
           </li>
         ))}
@@ -62,6 +63,52 @@ const host = (url: string) => new URL(url).hostname.replace(/^www\./, '');
   .project-meta {
     color: var(--dim);
     text-align: right;
+  }
+
+  /* Same hover fold-out as the Interests lists (.list a in global.css):
+     the tick swings into a dash while the name slides right. */
+  .project-name {
+    overflow: hidden;
+  }
+
+  .fold {
+    position: relative;
+    display: inline-block;
+    transition: transform var(--spring-time) var(--spring);
+  }
+
+  .fold::before {
+    content: '';
+    position: absolute;
+    top: calc(50% - 1px);
+    left: -24px;
+    width: 36px;
+    height: 2px;
+    background: var(--bright);
+    transform: rotate(-90deg);
+    transition:
+      transform var(--spring-time) var(--spring),
+      left var(--spring-time) var(--spring),
+      width var(--spring-time) var(--spring);
+  }
+
+  .fold:hover,
+  .fold:focus-visible {
+    transform: translateX(36px);
+  }
+
+  .fold:hover::before,
+  .fold:focus-visible::before {
+    left: -36px;
+    width: 24px;
+    transform: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fold,
+    .fold::before {
+      transition: none;
+    }
   }
 
   @media (max-width: 809px) {
