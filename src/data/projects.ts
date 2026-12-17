@@ -52,9 +52,4 @@ export const earlier: Project[] = [
     summary: 'Turning messy browser history into a personal knowledge graph that surfaces patterns in what you read.',
     kind: 'Experiment',
   },
-  {
-    name: 'European Mid-Term Housing',
-    summary: 'Exploring medium-term rentals for people spending a few months in a European city.',
-    kind: 'Startup idea',
-  },
 ];
