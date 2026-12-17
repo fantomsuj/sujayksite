@@ -1,5 +1,10 @@
 ---
 import Base from '../layouts/Base.astro';
+import { fallbackBook, readwiseFeed } from '../data/reading';
+import { fetchCurrentBook, feedUrl } from '../lib/readwise';
+import listening from '../data/listening.json';
+
+const book = (await fetchCurrentBook()) ?? fallbackBook;
 ---
 <Base title="Now" description="What am I up to now?">
   <h1 class="page-title appear from-top">Now</h1>
@@ -18,6 +23,36 @@ import Base from '../layouts/Base.astro';
   </div>
 
   <section>
+    <h2 class="appear" style="--delay: 0.3s">What I’m reading</h2>
+    <a
+      class="reading appear"
+      style="--delay: 0.4s"
+      id="reading-now"
+      href={book.url ?? 'https://readwise.io/books'}
+      data-feed={feedUrl}
+      data-token={readwiseFeed.publicToken}
+    >
+      {book.cover && <img src={book.cover} alt="" width="64" height="96" loading="lazy" onerror="this.remove()" />}
+      <span>
+        <span class="reading-title">{book.title}</span>
+        <span class="reading-author">{book.author}</span>
+      </span>
+    </a>
+  </section>
+
+  {listening.length > 0 && (
+    <section>
+      <h2 class="appear" style="--delay: 0.3s">What I’m listening to</h2>
+      {listening.map((ep) => (
+        <a class="listening appear" style="--delay: 0.4s" href={ep.url}>
+          <span>{ep.title}</span>
+          <span>{ep.show}</span>
+        </a>
+      ))}
+    </section>
+  )}
+
+  <section>
     <h2 class="appear" style="--delay: 0.3s">What I’m learning</h2>
     <a class="learning appear" style="--delay: 0.4s" href="https://www.dertaskforce.com/">
       <span>Decentralized Energy Resources</span>
@@ -26,3 +61,33 @@ import Base from '../layouts/Base.astro';
     </a>
   </section>
 </Base>
+
+<script>
+  // Refresh the book from the Readwise feed so the page stays current between deploys.
+  import { pickCurrent } from '../lib/readwise';
+
+  const el = document.getElementById('reading-now') as HTMLAnchorElement | null;
+  if (el?.dataset.feed && el.dataset.token) {
+    fetch(el.dataset.feed, { headers: { 'Books-Public-Token': el.dataset.token } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        const book = data && pickCurrent(data.results);
+        if (!book) return;
+        el.querySelector('.reading-title')!.textContent = book.title;
+        el.querySelector('.reading-author')!.textContent = book.author;
+        el.href = book.url ?? 'https://readwise.io/books';
+        let img = el.querySelector('img');
+        if (!book.cover) {
+          img?.remove();
+        } else {
+          if (!img) {
+            img = Object.assign(document.createElement('img'), { alt: '', width: 64, height: 96 });
+            img.onerror = () => img?.remove();
+            el.prepend(img);
+          }
+          img.src = book.cover;
+        }
+      })
+      .catch(() => {});
+  }
+</script>

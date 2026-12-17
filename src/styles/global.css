@@ -223,6 +223,50 @@ h2.bold {
   transform: none;
 }
 
+/* Now: "What I'm reading" */
+.reading {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.reading img {
+  width: 64px;
+  height: auto;
+  flex: none;
+  filter: grayscale(0.2);
+}
+
+.reading-title,
+.reading-author {
+  display: block;
+}
+
+.reading-title {
+  color: var(--bright);
+}
+
+/* Now: "What I'm listening to" rows */
+.listening {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 0 var(--gap);
+  padding: 6px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.listening > :first-child {
+  color: var(--bright);
+}
+
+@media (max-width: 809px) {
+  .listening {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Now: "What I'm learning" rows */
 .learning {
   display: grid;
