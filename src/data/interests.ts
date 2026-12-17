@@ -9,6 +9,8 @@ export const books = [
 ];
 
 export const podcasts = [
+  { title: 'Latent Space', author: 'swyx & Alessio', url: 'https://www.latent.space/podcast' },
+  { title: 'My First Million', author: 'Sam Parr & Shaan Puri', url: 'https://www.mfmpod.com/' },
   { title: 'Founders', author: 'David Senra', url: 'https://www.founderspodcast.com/' },
   { title: 'Dialectic', author: 'Jackson Dahl' },
   { title: 'The Tim Ferriss Show', url: 'https://tim.blog/podcast/' },
