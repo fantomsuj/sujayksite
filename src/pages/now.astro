@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import { fallbackBook, readwiseFeed } from '../data/reading';
 import { fetchCurrentBook, feedUrl } from '../lib/readwise';
+import listening from '../data/listening.json';
 
 const book = (await fetchCurrentBook()) ?? fallbackBook;
 ---
@@ -38,7 +39,19 @@ const book = (await fetchCurrentBook()) ?? fallbackBook;
     </a>
   </section>
 
-  <section class="appear" style="--delay: 0.2s">
+  {listening.length > 0 && (
+    <section class="appear" style="--delay: 0.2s">
+      <h2>What I’m listening to</h2>
+      {listening.map((ep) => (
+        <a class="listening" href={ep.url}>
+          <span>{ep.title}</span>
+          <span>{ep.show}</span>
+        </a>
+      ))}
+    </section>
+  )}
+
+  <section class="appear" style="--delay: 0.25s">
     <h2>What I’m learning</h2>
     <a class="learning" href="https://www.dertaskforce.com/">
       <span>Decentralized Energy Resources</span>
