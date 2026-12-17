@@ -2,7 +2,7 @@
 export const site = {
   name: 'Sujay Kolpuru',
   description:
-    'Student, entrepreneur, musician, skateboarder, and investor exploring how curiosity turns into projects, companies, and communities.',
+    'Student, entrepreneur, musician, and investor exploring how curiosity turns into projects, companies, and communities.',
   email: 'sujay.kolpuru@gmail.com',
   linkedin: 'https://www.linkedin.com/in/sujayk1/',
   // Bump this whenever you change the site's content.

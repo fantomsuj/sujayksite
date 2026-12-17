@@ -10,9 +10,11 @@ interface Props {
   title?: string;
   description?: string;
   home?: boolean;
+  /** Entrance delay for the footer; leave out for no entrance (as on About and Now). */
+  footerDelay?: number;
 }
 
-const { title, description = site.description, home = false } = Astro.props;
+const { title, description = site.description, home = false, footerDelay } = Astro.props;
 const pageTitle = title ? `${title} · ${site.name}` : site.name;
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const canonical = new URL(Astro.url.pathname, Astro.site);
@@ -33,11 +35,12 @@ const updated = `${m}/${d}/${y}`;
     <meta property="og:url" content={canonical} />
     <meta property="og:type" content="website" />
     <meta name="theme-color" content="#000000" />
+    <script is:inline>document.documentElement.classList.add('js');</script>
   </head>
   <body class:list={{ home }}>
     <div class="grain" aria-hidden="true"></div>
     <div class="page">
-      <header class="site-header appear from-top">
+      <header class="site-header appear from-top" style="--delay: 0.1s">
         <nav aria-label="Main">
           {nav.map((item) => (
             <a href={item.href} aria-current={path === item.href ? 'page' : undefined}>
@@ -51,7 +54,10 @@ const updated = `${m}/${d}/${y}`;
         <slot />
       </main>
 
-      <footer class="site-footer appear" style="--delay: 0.2s">
+      <footer
+        class:list={['site-footer', { appear: footerDelay !== undefined }]}
+        style={footerDelay !== undefined ? `--delay: ${footerDelay}s` : undefined}
+      >
         <div>
           <a href={`mailto:${site.email}`}>{site.email}</a>
         </div>
@@ -61,5 +67,23 @@ const updated = `${m}/${d}/${y}`;
         </div>
       </footer>
     </div>
+    <script is:inline>
+      (() => {
+        const els = document.querySelectorAll('.appear');
+        if (!('IntersectionObserver' in window)) {
+          els.forEach((el) => el.classList.add('in'));
+          return;
+        }
+        const io = new IntersectionObserver((entries) => {
+          for (const e of entries) {
+            if (e.isIntersecting) {
+              e.target.classList.add('in');
+              io.unobserve(e.target);
+            }
+          }
+        });
+        els.forEach((el) => io.observe(el));
+      })();
+    </script>
   </body>
 </html>
