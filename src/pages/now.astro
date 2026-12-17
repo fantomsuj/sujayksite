@@ -74,9 +74,18 @@ const book = (await fetchCurrentBook()) ?? fallbackBook;
         if (!book) return;
         el.querySelector('.reading-title')!.textContent = book.title;
         el.querySelector('.reading-author')!.textContent = book.author;
-        if (book.url) el.href = book.url;
-        const img = el.querySelector('img');
-        if (img && book.cover) img.src = book.cover;
+        el.href = book.url ?? 'https://readwise.io/books';
+        let img = el.querySelector('img');
+        if (!book.cover) {
+          img?.remove();
+        } else {
+          if (!img) {
+            img = Object.assign(document.createElement('img'), { alt: '', width: 64, height: 96 });
+            img.onerror = () => img?.remove();
+            el.prepend(img);
+          }
+          img.src = book.cover;
+        }
       })
       .catch(() => {});
   }
