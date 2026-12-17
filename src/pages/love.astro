@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import { books, podcasts, tools } from '../data/interests';
+import Favicon from '../components/Favicon.astro';
 ---
 <Base footerDelay={0.3} title="Interests" description="Books, podcasts, and tools that have left a lasting mark on Sujay Kolpuru.">
   <h1 class="page-title appear from-top">Interests</h1>
@@ -20,7 +21,15 @@ import { books, podcasts, tools } from '../data/interests';
     <ul class="list">
       {podcasts.map((p, i) => {
         const text = `${i + 1}. ${p.title}${p.author ? ` - ${p.author}` : ''}`;
-        return <li>{p.url ? <a href={p.url}>{text}</a> : text}</li>;
+        return (
+          <li>
+            {p.url ? (
+              <a href={p.url}><Favicon url={p.url} />{text}</a>
+            ) : (
+              <span><Favicon />{text}</span>
+            )}
+          </li>
+        );
       })}
     </ul>
   </section>
@@ -28,7 +37,7 @@ import { books, podcasts, tools } from '../data/interests';
   <section class="appear" style="--delay: 0.1s">
     <h2 class="bold">Tools I Swear By</h2>
     <ul class="list">
-      {tools.map((t) => <li><a href={t.url}>{t.title}</a></li>)}
+      {tools.map((t) => <li><a href={t.url}><Favicon url={t.url} />{t.title}</a></li>)}
     </ul>
   </section>
 </Base>

@@ -299,6 +299,71 @@ h2.bold {
   }
 }
 
+/* Site favicons on Interests rows: small and grey, in full colour on hover.
+   An empty .favicon keeps a row without a link lined up with the rest. */
+.favicon {
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: 0.6em;
+  vertical-align: -0.05em;
+  border-radius: 2px;
+  filter: grayscale(1);
+  opacity: 0.7;
+  transition:
+    filter var(--spring-time) var(--spring),
+    opacity var(--spring-time) var(--spring);
+}
+
+a:hover .favicon,
+a:focus-visible .favicon {
+  filter: none;
+  opacity: 1;
+}
+
+/* Monochrome icon beside a link; it takes the link's colour, so it turns
+   bright on hover like the text. */
+.with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+}
+
+.with-icon .icon {
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+}
+
+/* Footer email: click to copy. The address fades out and "Copied" takes
+   its place for a moment. */
+.copy-email {
+  display: inline-grid;
+}
+
+.copy-email > span {
+  grid-area: 1 / 1;
+  transition:
+    opacity 0.3s,
+    transform var(--spring-time) var(--spring);
+}
+
+.copy-email-note {
+  color: var(--bright);
+  opacity: 0;
+  transform: translateY(0.5em);
+}
+
+.copy-email.copied .copy-email-text {
+  opacity: 0;
+  transform: translateY(-0.5em);
+}
+
+.copy-email.copied .copy-email-note {
+  opacity: 1;
+  transform: none;
+}
+
 /* Footer: email on the left, LinkedIn and date on the right */
 .site-footer {
   display: flex;
