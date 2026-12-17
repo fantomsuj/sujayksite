@@ -30,6 +30,13 @@ export const building: Project[] = [
     kind: 'Mac app',
   },
   {
+    name: 'UNC & Duke Course MCPs',
+    url: 'https://dukemcp.com/',
+    summary:
+      'Plug-ins that let ChatGPT, Claude, Gemini or Grok search classes, check seats and prerequisites, and build a schedule at UNC and Duke.',
+    kind: 'MCP servers',
+  },
+  {
     name: 'Twine',
     summary: 'A contacts app for remembering the people you meet and staying connected with them.',
     kind: 'App · in progress',
