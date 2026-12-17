@@ -59,7 +59,10 @@ const updated = `${m}/${d}/${y}`;
         style={footerDelay !== undefined ? `--delay: ${footerDelay}s` : undefined}
       >
         <div>
-          <a href={`mailto:${site.email}`}>{site.email}</a>
+          <a class="copy-email" href={`mailto:${site.email}`} data-email={site.email} title="Click to copy">
+            <span class="copy-email-text">{site.email}</span>
+            <span class="copy-email-note" aria-live="polite"></span>
+          </a>
         </div>
         <div>
           <a class="with-icon" href={site.linkedin} rel="me">
@@ -92,6 +95,31 @@ const updated = `${m}/${d}/${y}`;
         });
         els.forEach((el) => io.observe(el));
       })();
+
+      // Clicking the footer email copies it instead of opening a mail app.
+      // If the clipboard isn't available, the mailto link works as usual.
+      document.querySelectorAll('.copy-email').forEach((link) => {
+        const note = link.querySelector('.copy-email-note');
+        let timer;
+        link.addEventListener('click', (event) => {
+          if (!navigator.clipboard) return;
+          event.preventDefault();
+          navigator.clipboard.writeText(link.dataset.email).then(
+            () => {
+              link.classList.add('copied');
+              note.textContent = 'Copied';
+              clearTimeout(timer);
+              timer = setTimeout(() => {
+                link.classList.remove('copied');
+                note.textContent = '';
+              }, 1600);
+            },
+            () => {
+              location.href = link.href;
+            },
+          );
+        });
+      });
     </script>
   </body>
 </html>
