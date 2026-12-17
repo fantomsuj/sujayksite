@@ -17,7 +17,10 @@
   --body: 18px;
   --title: 96px;
   --list: 28px;
-  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Framer's spring (stiffness 200, damping 30, mass 1), sampled for CSS. */
+  --spring: linear(0, 0.0872, 0.2534, 0.4226, 0.5676, 0.6826, 0.7701, 0.8349, 0.8821, 0.9161,
+    0.9405, 0.9579, 0.9702, 0.979, 0.9852, 0.9895, 0.9926, 0.9948, 0.9963, 0.9974, 1);
+  --spring-time: 0.7s;
   color-scheme: dark;
 }
 
@@ -53,6 +56,8 @@ body {
 .grain {
   position: fixed;
   inset: 0;
+  /* Cover the page even while a phone's address bar collapses. */
+  height: 100lvh;
   z-index: 50;
   pointer-events: none;
   background: linear-gradient(220deg, rgba(0, 0, 0, 0) 60%, rgba(0, 0, 0, 0.45) 120%);
@@ -179,6 +184,43 @@ h2.bold {
   font-size: var(--list);
   line-height: 1.5;
   padding: calc(var(--list) * 0.8) 0;
+  overflow: hidden;
+}
+
+/* Hover fold-out, as on the original: a 2px tick standing on its end just
+   off the left edge swings down into a 24px dash while the title slides
+   36px right to make room. */
+.list a {
+  position: relative;
+  display: inline-block;
+  transition: transform var(--spring-time) var(--spring);
+}
+
+.list a::before {
+  content: '';
+  position: absolute;
+  top: calc(50% - 1px);
+  left: -24px;
+  width: 36px;
+  height: 2px;
+  background: var(--bright);
+  transform: rotate(-90deg);
+  transition:
+    transform var(--spring-time) var(--spring),
+    left var(--spring-time) var(--spring),
+    width var(--spring-time) var(--spring);
+}
+
+.list a:hover,
+.list a:focus-visible {
+  transform: translateX(36px);
+}
+
+.list a:hover::before,
+.list a:focus-visible::before {
+  left: -36px;
+  width: 24px;
+  transform: none;
 }
 
 /* Now: "What I'm reading" */
@@ -231,7 +273,7 @@ h2.bold {
   grid-template-columns: repeat(3, 1fr);
   gap: 12px var(--gap);
   padding-bottom: 12px;
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 1px solid #808080;
 }
 
 .learning > :first-child {
@@ -294,6 +336,10 @@ h2.bold {
   .sketch {
     width: 309px;
     aspect-ratio: 309 / 312;
+    margin-top: var(--gap);
+  }
+  body.home main {
+    padding-bottom: var(--gap);
   }
 }
 
@@ -335,14 +381,21 @@ body.home .site-footer div:last-child {
   }
 }
 
-/* Entrance animation: fade + 48px slide with a soft spring. */
+/* Entrance animation: fade + 48px slide on Framer's spring. Like the
+   original, each block plays when it scrolls into view (blocks already on
+   screen play at load), once. Without JavaScript everything just shows. */
 .appear {
-  animation: appear-up 0.9s var(--ease-spring) both;
+  animation: appear-up var(--spring-time) var(--spring) both;
   animation-delay: var(--delay, 0s);
 }
 
 .appear.from-top {
   animation-name: appear-down;
+}
+
+.js .appear:not(.in) {
+  animation: none;
+  opacity: 0;
 }
 
 @keyframes appear-up {
@@ -360,7 +413,13 @@ body.home .site-footer div:last-child {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .appear {
+  .appear,
+  .js .appear:not(.in) {
     animation: none;
+    opacity: 1;
+  }
+  .list a,
+  .list a::before {
+    transition: none;
   }
 }
