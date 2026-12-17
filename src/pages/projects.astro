@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import Favicon from '../components/Favicon.astro';
 import { building, earlier, type Project } from '../data/projects';
 
 const groups: { title: string; items: Project[] }[] = [
@@ -21,7 +22,7 @@ const host = (url: string) => new URL(url).hostname.replace(/^www\./, '');
         {g.items.map((p) => (
           <li class="project">
             <span class="project-name">
-              {p.url ? <a class="fold" href={p.url}>{p.name}</a> : p.name}
+              {p.url ? <a class="fold" href={p.url}><Favicon url={p.url} />{p.name}</a> : <span><Favicon />{p.name}</span>}
             </span>
             <span class="project-summary">{p.summary}</span>
             <span class="project-meta">
