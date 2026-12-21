@@ -48,8 +48,8 @@ export const building: Project[] = [
 
 export const earlier: Project[] = [
   {
-    name: 'Browser Knowledge Graph',
-    summary: 'Turning messy browser history into a personal knowledge graph that surfaces patterns in what you read.',
+    name: 'Sift',
+    summary: 'A way to swipe through your tabs.',
     kind: 'Experiment',
   },
 ];
