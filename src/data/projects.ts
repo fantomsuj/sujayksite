@@ -14,21 +14,21 @@ export const building: Project[] = [
     name: 'Pollen',
     url: 'https://www.pollen.chat/',
     summary:
-      'Keeps every Claude, ChatGPT and Gemini chat on your own computer, so you can search them, mark them up and reuse the prompts that worked.',
+      'Saves your Claude, ChatGPT and Gemini chats on your computer so you can search and reuse them.',
     kind: 'Chrome extension',
   },
   {
     name: 'Iris',
     url: 'https://thinkwithiris.com/',
     summary:
-      'A desk for reading and thinking: highlight what matters, write notes beside it, and connect ideas over time.',
+      'A reading desk for highlighting, taking notes and connecting ideas.',
     kind: 'Web app',
   },
   {
     name: 'Perch',
     url: 'https://www.pinapage.com/',
     summary:
-      'Pins your most important Notion page above everything else, so it stays in sight while you work.',
+      'Keeps a Notion page pinned above your other windows.',
     kind: 'Mac app',
   },
   {
@@ -36,12 +36,12 @@ export const building: Project[] = [
     url: 'https://uncmcp.app/',
     also: ['https://dukemcp.com/'],
     summary:
-      'Plug-ins that let ChatGPT, Claude, Gemini or Grok search classes, check seats and prerequisites, and build a schedule at UNC and Duke.',
+      'Lets AI assistants search classes, check seats and build schedules at UNC and Duke.',
     kind: 'MCP servers',
   },
   {
     name: 'Twine',
-    summary: 'A contacts app for remembering the people you meet and staying connected with them.',
+    summary: 'A contacts app for remembering the people you meet.',
     kind: 'App · in progress',
   },
 ];
