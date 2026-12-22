@@ -4,6 +4,7 @@ export const site = {
   description:
     'Student, entrepreneur, musician, and investor exploring how curiosity turns into projects, companies, and communities.',
   email: 'sujay.kolpuru@gmail.com',
+  github: 'https://github.com/fantomsuj',
   linkedin: 'https://www.linkedin.com/in/sujayk1/',
   // Bump this whenever you change the site's content.
   updated: '2026-12-21',

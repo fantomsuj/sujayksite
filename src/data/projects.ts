@@ -7,6 +7,8 @@ export interface Project {
   also?: { url: string; label?: string }[];
   summary: string;
   kind: string;
+  /** Optional photo from public/, shown above the summary. */
+  photo?: { src: string; alt: string; width: number; height: number };
 }
 
 export const building: Project[] = [
@@ -51,6 +53,22 @@ export const building: Project[] = [
     also: [{ label: 'TestFlight', url: 'https://testflight.apple.com/join/PcKdswWt' }],
     summary: 'A contacts app for remembering the people you meet.',
     kind: 'iPhone app · beta',
+  },
+];
+
+export const work: Project[] = [
+  {
+    name: 'Bedrock Robotics',
+    url: 'https://bedrockrobotics.com/',
+    summary:
+      'Spent seven months at a startup making construction equipment autonomous. I worked on permitting for site prep and built the company’s website.',
+    kind: 'January to August 2026',
+    photo: {
+      src: '/bedrock.jpg',
+      alt: 'An excavator loading a dump truck on a dusty job site',
+      width: 1008,
+      height: 468,
+    },
   },
 ];
 
