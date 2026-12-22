@@ -3,8 +3,10 @@ import { favicon } from '../lib/favicon';
 
 interface Props {
   url?: string;
+  /** Path in public/ to use instead of the fetched favicon. */
+  icon?: string;
 }
 
-const src = favicon(Astro.props.url);
+const src = Astro.props.icon ?? favicon(Astro.props.url);
 ---
 {src ? <img class="favicon" src={src} alt="" width="16" height="16" loading="lazy" /> : <span class="favicon" aria-hidden="true"></span>}

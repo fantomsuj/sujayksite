@@ -1,6 +1,8 @@
 // The /projects page is rendered from these lists.
 // Add a project by adding an entry; `url` is optional for ones that aren't live.
 export interface Project {
+  /** Icon from public/, used instead of the favicon fetched for `url`. */
+  icon?: string;
   name: string;
   url?: string;
   /** Extra links shown beside the main one, for projects with more than one site. */
@@ -11,6 +13,7 @@ export interface Project {
 
 export const building: Project[] = [
   {
+    icon: '/project-icons/pollen.png',
     name: 'Pollen',
     url: 'https://www.pollen.chat/',
     summary:
@@ -40,6 +43,7 @@ export const building: Project[] = [
     kind: 'MCP servers',
   },
   {
+    icon: '/project-icons/twine.png',
     name: 'Twine',
     summary: 'A contacts app for remembering the people you meet.',
     kind: 'App · in progress',
@@ -48,6 +52,7 @@ export const building: Project[] = [
 
 export const earlier: Project[] = [
   {
+    icon: '/project-icons/sift.svg',
     name: 'Sift',
     summary: 'A way to swipe through your tabs.',
     kind: 'Experiment',
