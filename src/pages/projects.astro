@@ -22,7 +22,7 @@ const host = (url: string) => new URL(url).hostname.replace(/^www\./, '');
         {g.items.map((p) => (
           <li class="project">
             <span class="project-name">
-              {p.url ? <a class="fold" href={p.url}><Favicon url={p.url} />{p.name}</a> : <span><Favicon />{p.name}</span>}
+              {p.url ? <a class="fold" href={p.url}><Favicon url={p.url} icon={p.icon} />{p.name}</a> : <span><Favicon icon={p.icon} />{p.name}</span>}
             </span>
             <span class="project-summary">{p.summary}</span>
             <span class="project-meta">
