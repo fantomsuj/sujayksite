@@ -61,7 +61,7 @@ export const work: Project[] = [
     name: 'Bedrock Robotics',
     url: 'https://bedrockrobotics.com/',
     summary:
-      'Spent seven months at a startup making construction equipment autonomous. I worked on permitting for site prep and built the company’s website.',
+      'Spent seven months at a startup making construction equipment autonomous. I worked on permitting for site prep and built internal tooling for our fleet operations, deployment and maintenance.',
     kind: 'January to August 2026',
     photo: {
       src: '/bedrock.jpg',
