@@ -98,6 +98,11 @@ export class HomeMap {
   /** Pick out one stop: its ride and everyone going there keep their colour. */
   look(page) { this.focus = page; if (this.town) this.town.focus = page; this.stops.forEach((el) => el.classList.toggle('on', el.dataset.stop === page)); this.last = -1; }
   send(k, t) { if (t > ARRIVE + 0.7 && (this.gone[k] === undefined || t - this.gone[k] > 5)) { this.gone[k] = t; this.auto = Math.max(this.auto, t + EVERY); return true; } }
+  /** The vehicle in town under the pointer, if any. */
+  ride(px, py) {
+    if (!this.town || this.last < ARRIVE) return null;
+    const o = this.body.getBoundingClientRect(); return this.town.rideAt(px - o.left, py - o.top);
+  }
   hit(px, py) {
     const b = this.h1.getBoundingClientRect(), z = parseFloat(getComputedStyle(this.h1).fontSize) / 600, u = (px - b.left) / z, v = (py - b.top) / z;
     if (v < -5 || v > 505 || u < 10 || u > 1290) return null;

@@ -6,6 +6,7 @@ const DT = 1 / 12;
 /** One rule: every stop is a page of the site, with the ride that page's title line uses. Dots wear the colour of the stop they are heading for. */
 export const STOPS = { projects: { ride: 'shuttle', hue: INK.red }, interests: { ride: 'ferry', hue: INK.ochre }, about: { ride: 'evtol', hue: INK.green }, now: { ride: 'plane', hue: INK.blue } };
 const PAGES = Object.keys(STOPS), PAGE = { shuttle: 'projects', ferry: 'interests', plane: 'now', evtol: 'about' };
+const FULL = 80; // nobody else comes to town past this many
 const CAP = 8, ORDER = ['n', 'e', 's', 'w'];
 
 export class Town {
@@ -99,8 +100,10 @@ export class Town {
 
   /** New faces aboard a ride that has been out of sight. They decide where to go as they step off. */
   fill(v) {
+    let room = v.name === 'loop' ? 99 : FULL - this.people.length;
     v.seats = v.seats.map(() => {
       if (this.rnd() > (v.name === 'shuttle' ? 0.5 : v.name === 'loop' ? 0.6 : 0.9)) return null;
+      if (room-- <= 0) return null;
       if (v.name !== 'loop') return { plan: [], id: this.n++ };
       const to = this.choose(), plan = this.leg(to === 'about' ? 'now' : 'about', to);
       return { plan: ['>' + this.side[to], ...plan.slice(plan.findIndex((s) => s.startsWith('loop')) + 1)], to, id: this.n++ };
@@ -145,17 +148,18 @@ export class Town {
       else { goal = v.name === 'shuttle' ? -20 : L; dir = v.name === 'shuttle' ? -1 : 1; }
       const left = Math.abs(goal - v.s), stopping = v.name === 'loop' || v.st === 'in';
       let top = v.top; if (v.name === 'plane' && v.st === 'out' && v.s < (this.k === 'full' ? 230 : 200)) top = 62; // taxi first
-      v.vel = Math.min(top, v.vel + v.acc * DT, stopping ? Math.sqrt(2 * v.acc * 0.75 * left) + 3 : 1e9);
+      const rush = v.rush ? 1.7 : 1, acc = v.acc * rush;
+      v.vel = Math.min(top * rush, v.vel + acc * DT, stopping ? Math.sqrt(2 * acc * 0.75 * left) + 3 : 1e9);
       const d = Math.min(left, v.vel * DT); v.s += d * dir;
       if (v.name === 'loop') { if (left - d < 0.5) { v.s = v.stops[v.to]; this.dock(v, v.to); } }
-      else if (left - d < 0.5) { if (hop && v.st === 'in') { v.s = 0; v.vel = 0; } else if (v.st === 'in') this.dock(v, v.name === 'plane' ? 'gate' : v.name === 'ferry' ? 'pier' : 'rail'); else { v.st = 'away'; v.back = t + v.away; } }
+      else if (left - d < 0.5) { if (hop && v.st === 'in') { v.s = 0; v.vel = 0; } else if (v.st === 'in') this.dock(v, v.name === 'plane' ? 'gate' : v.name === 'ferry' ? 'pier' : 'rail'); else { v.st = 'away'; v.rush = false; v.back = t + v.away; } }
       if (v.name === 'ferry') { const want = headOf(at(v.ln, v.s), v.st === 'in'), a = v.ang ?? want, df = Math.atan2(Math.sin(want - a), Math.cos(want - a)); v.ang = a + clamp(df, -0.13, 0.13); }
     }
     for (const p of this.people) this.walk(p);
     this.people = this.people.filter((p) => !p.gone);
   }
   enter(v) { this.fill(v); v.st = 'in'; v.vel = v.top; if (v.name === 'plane') { v.ln = this.land; v.s = 0; } else if (v.name === 'ferry') v.ang = null; else if (v.name === 'evtol') { v.ang = null; v.lift = 1; } }
-  dock(v, node) { v.st = 'dock'; v.at = node; v.vel = 0; v.dock = this.t; v.next = this.t + 0.4; }
+  dock(v, node) { v.st = 'dock'; v.at = node; v.vel = 0; v.rush = false; v.dock = this.t; v.next = this.t + 0.4; }
   exchange(v) {
     const t = this.t, off = v.seats.findIndex((p) => p && (v.name === 'loop' ? p.plan[0] === '>' + v.at : !p.fresh));
     if (t < v.next) return;
@@ -176,10 +180,39 @@ export class Town {
     // Everything holds for their connections, but not forever.
     const aboard = v.seats.filter(Boolean).length;
     if (v.name === 'loop' ? aboard < 5 && t - v.dock < 7 : aboard < v.seats.length * (v.name === 'shuttle' ? 0.4 : 0.7) && t - v.dock < 24) return;
+    this.depart(v);
+  }
+  depart(v) {
     v.st = 'out'; v.vel = 0;
     if (v.name === 'loop') v.to = ORDER[(ORDER.indexOf(v.at) + 1) % 4];
     if (v.name === 'plane') { v.ln = this.fly; v.s = 0; }
   }
+
+  /** The ride under a point, with a little slack for fingers. */
+  rideAt(x, y) {
+    let best = null, bd = 10;
+    for (const v of Object.values(this.v)) {
+      if (v.st === 'away') continue;
+      let d;
+      if (v.cars) d = Math.min(...this.consist(v).flatMap(([a, b]) => [a, (a + b) / 2, b]).map((s) => (v.name === 'loop' ? this.wrap(s) : s)).filter((s) => s >= 0 && s <= v.ln.L).map((s) => { const q = at(v.ln, s); return Math.hypot(q[0] - x, q[1] - y) - this.small / 2; }));
+      else { const o = this.pose(v); d = Math.hypot(o.x - x, o.y - y) - o.size * 0.45; }
+      if (d < bd) { bd = d; best = v; }
+    }
+    return best;
+  }
+  /** Send a ride off before it is ready. Whoever it leaves behind, or carries past their stop, is furious, and so is the platform it left. One already moving hurries up. */
+  shoo(v) {
+    if (v.st !== 'dock') { v.rush = true; return; }
+    const code = v.name + '@' + v.at, cross = () => this.t + 2.4 + this.rnd() * 1.4;
+    v.seats.forEach((p, j) => {
+      if (p?.hold) { v.seats[j] = null; this.arrive(p.hold); } // one foot in the door
+      else if (p && (v.name === 'loop' ? p.plan[0] === '>' + v.at : !p.fresh)) p.mad = cross();
+    });
+    for (const p of this.people) if (p.spot?.[0] === this.nodes[v.at] || p.plan[0]?.startsWith(code) || (p.mode === 'walk' && p.plan[1]?.startsWith(code))) p.mad = cross();
+    this.depart(v);
+  }
+  /** How far a cross passenger is shaking just now. */
+  shake(p) { return p.mad > this.t ? (Math.round(this.t / DT + p.id) % 2 ? 1 : -1) * Math.min(1, p.mad - this.t) : 0; }
 
   /** Start the next leg of a trip: walk a path, or find a spot to wait. */
   arrive(p, placed) {
@@ -264,7 +297,7 @@ export class Town {
   }
   aboard(ctx, names) {
     ctx.fillStyle = '#000'; ctx.beginPath();
-    for (const name of names) { const v = this.v[name]; if (!v || v.st === 'away') continue; v.seats.forEach((p, j) => { if (!p || p.hold) return; if (v.name === 'shuttle' && this.consist(v)[(j / 8) | 0][0] < 0) return; const [x, y, r] = this.seatXY(v, j); dot(ctx, x, y, r, j); }); }
+    for (const name of names) { const v = this.v[name]; if (!v || v.st === 'away') continue; v.seats.forEach((p, j) => { if (!p || p.hold) return; if (v.name === 'shuttle' && this.consist(v)[(j / 8) | 0][0] < 0) return; const [x, y, r] = this.seatXY(v, j); dot(ctx, x + this.shake(p) * r * 0.7, y, r, j); }); }
     ctx.fill();
   }
   sky(ctx, show) { // whatever flies, over everything
@@ -284,7 +317,11 @@ export class Town {
       const inside = (p.out && this.t - p.out < 0.3) || (p.mode === 'board' && p.route.length === 1 && Math.hypot(p.route[0][0] - p.x, p.route[0][1] - p.y) < (p.v.name === 'plane' ? 3 : 5));
       (by[inside ? '#000' : rgb(this.tint(mixC(STOPS[p.to].hue, [255, 255, 255], 0.25), p.to))] ||= []).push(p);
     }
-    for (const [c, ps] of Object.entries(by)) { ctx.fillStyle = c; ctx.beginPath(); for (const p of ps) { const j = p.mode === 'wait' ? 0.5 : 1.3, k = Math.floor(this.t * (p.mode === 'wait' ? 2 : 12)); dot(ctx, p.x + (hash(p.id + k) - 0.5) * j, p.y + (hash(p.id + k + 9) - 0.5) * j, r, p.id); } ctx.fill(); }
+    for (const [c, ps] of Object.entries(by)) { ctx.fillStyle = c; ctx.beginPath(); for (const p of ps) { const j = p.mode === 'wait' ? 0.5 : 1.3, k = Math.floor(this.t * (p.mode === 'wait' ? 2 : 12)); const s = this.shake(p); dot(ctx, p.x + (hash(p.id + k) - 0.5) * j + s * 2.6, p.y + (hash(p.id + k + 9) - 0.5) * j - Math.abs(s) * hash(p.id + k) * 2, r * (s ? 1.2 : 1), p.id); } ctx.fill(); }
+    // Steam off the crossest of them.
+    ctx.strokeStyle = grey(235); ctx.lineWidth = 1.4; ctx.lineCap = 'round'; ctx.beginPath();
+    for (const p of this.people) { const s = this.shake(p); if (!s || p.id % 4) continue; const x = p.x + s * 1.2, y = p.y - r * 2.4; for (const e of [-1, 0, 1]) { ctx.moveTo(x + e * 2.6, y); ctx.lineTo(x + e * 4.8, y - (e ? 3.4 : 5)); } }
+    ctx.stroke();
     ctx.globalAlpha = 1;
   }
 }

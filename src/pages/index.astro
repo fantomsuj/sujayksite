@@ -55,11 +55,34 @@ const stops = nav.filter((item) => item.href !== '/');
       let t = seen ? ARRIVE + 1 : 0;
       let last = performance.now();
       let paused = false;
+
+      // Clicking or tapping a vehicle makes it leave early.
+      let mouse: PointerEvent | null = null;
+      let down: PointerEvent | null = null;
+      const rideUnder = (e: MouseEvent) =>
+        e.target instanceof Element && e.target.closest('a, button') ? null : map.ride(e.clientX, e.clientY);
+      addEventListener('pointermove', (e) => (mouse = e.pointerType === 'mouse' ? e : null));
+      document.documentElement.addEventListener('pointerleave', () => (mouse = null));
+      addEventListener('pointerdown', (e) => (down = e.isPrimary && e.button === 0 ? e : null));
+      addEventListener('pointercancel', () => (down = null));
+      addEventListener('pointerup', (e) => {
+        const tap = down && Math.hypot(e.clientX - down.clientX, e.clientY - down.clientY) < 10;
+        const ride = tap && !paused && rideUnder(down!);
+        down = null;
+        if (ride) map.town.shoo(ride);
+      });
+      // Quick clicks on a vehicle shouldn't select the text nearby.
+      addEventListener('mousedown', (e) => {
+        if (!paused && rideUnder(e)) e.preventDefault();
+      });
+
       const loop = () => {
         const now = performance.now();
         if (!paused) t += Math.min((now - last) / 1000, 0.1);
         last = now;
         map.frame(t, false);
+        // Vehicles move under a resting mouse, so keep checking what it is over.
+        document.body.classList.toggle('on-ride', !paused && !!mouse && !!rideUnder(mouse));
         requestAnimationFrame(loop);
       };
       loop();
