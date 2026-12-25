@@ -29,11 +29,11 @@ export class TitleLine {
       dashes(ctx, L, 0, s - sz * 0.7, grey(110), () => 1, 9, 9, 2);
       if (s > 0) craft(ctx, 'plane', q[0], q[1], headOf(q), sz, col, 9);
     } else { // straight up off one pad, along, and straight down onto the other
-      const r = 20 * k, m = H / 2, fly = inOut(clamp((T - 0.9) / 1.7)), x = mix(r + 2, L.L - r - 2, fly), up = Math.min(ramp(T, 0.35, 0.95), 1 - ramp(T, 2.6, 3.1)), sz = 46 * k * mix(0.84, 1.1, up);
+      const r = 16 * k, m = H / 2, fly = inOut(clamp((T - 0.9) / 1.7)), x = mix(r + 2, L.L - r - 2, fly), up = Math.min(ramp(T, 0.35, 0.95), 1 - ramp(T, 2.6, 3.1)), sz = 34 * k * mix(0.84, 1.1, up);
       pad(ctx, r + 2, m, r); pad(ctx, L.L - r - 2, m, r);
       dashes(ctx, L, r * 2 + 8, Math.min(x - sz * 0.6, L.L - r * 2 - 8), grey(110), () => 1, 9, 9, 2);
       evtol(ctx, x, m, 0, sz, col, up > 0 ? T * 11 : undefined);
-      ctx.fillStyle = '#000'; ctx.beginPath(); for (let i = 0; i < 6; i++) dot(ctx, x + (0.17 - (i >> 1) * 0.15) * sz, m + (i & 1 ? 0.05 : -0.05) * sz, 0.036 * sz, i); ctx.fill();
+      ctx.fillStyle = '#000'; ctx.beginPath(); for (let i = 0; i < 6; i++) dot(ctx, x + (0.17 - (i >> 1) * 0.15) * sz, m + (i & 1 ? 0.05 : -0.05) * sz, 0.042 * sz, i); ctx.fill();
     }
   }
 }

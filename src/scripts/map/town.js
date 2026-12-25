@@ -60,7 +60,7 @@ export class Town {
     for (const key of ['land', 'fly', 'runway', 'shuttle', 'ferry', 'evtol', 'pier', 'coast']) this[key] = L(g[key]);
     this.paths = { now: L(g.now), interests: L(g.interests), about: L(g.about) };
     const pm = at(this.pier, this.pier.L / 2);
-    this.nodes = { ...side, rail: side.e, gate: spot(...g.gate, ...g.gateDir, 62, 2), pier: spot(pm[0], pm[1], pm[3], -pm[2], this.pier.L - 6, 2), pad: { ...spot(...g.pad, 1, 0, 0, 0), r: phone ? 20 : 27 } };
+    this.nodes = { ...side, rail: side.e, gate: spot(...g.gate, ...g.gateDir, 62, 2), pier: spot(pm[0], pm[1], pm[3], -pm[2], this.pier.L - 6, 2), pad: { ...spot(...g.pad, 1, 0, 0, 0), r: phone ? 15 : 19 } };
     /** Where each stop's name goes: x, y and which edge of the text that is. */
     const boat = at(this.ferry, 0), pr = this.nodes.pad.r + (phone ? 10 : 14);
     this.labels = { projects: tx + 50 > x1 ? [x1 - 4, cy - tl - 18, 'right'] : [tx, cy - tl - 18, 'center'], now: [g.gate[0] + 42, g.gate[1] + (phone ? 2 : 4), 'left'], interests: [boat[0] + 8, boat[1] + (phone ? 30 : 40), 'center'], about: full ? [g.pad[0] + pr + 8, g.pad[1], 'left'] : [g.pad[0], g.pad[1] + pr + 8, 'center'] };
@@ -112,7 +112,7 @@ export class Town {
       const cs = this.consist(v), c = cs[(j / 8) | 0], st = seat(c[2], j % 8), a = v.ln === this.loop ? this.wrap(mix(c[0], c[1], st[0])) : mix(c[0], c[1], st[0]), q = at(v.ln, a);
       return [q[0] + q[2] * this.small * st[1], q[1] + q[3] * this.small * st[1], this.small * 0.1];
     }
-    const { x, y, a, size } = this.pose(v), [u, w, r] = v.name === 'evtol' ? [0.17 - (j >> 1) * 0.15, j & 1 ? 0.05 : -0.05, 0.036] : v.name === 'plane' ? [0.34 - j * 0.1, (hash(j + 3) - 0.5) * 0.05, 0.034] : [0.24 - (j >> 1) * 0.125, (j & 1 ? 0.085 : -0.085) + (hash(j) - 0.5) * 0.02, 0.036];
+    const { x, y, a, size } = this.pose(v), [u, w, r] = v.name === 'evtol' ? [0.17 - (j >> 1) * 0.15, j & 1 ? 0.05 : -0.05, 0.042] : v.name === 'plane' ? [0.34 - j * 0.1, (hash(j + 3) - 0.5) * 0.05, 0.034] : [0.24 - (j >> 1) * 0.125, (j & 1 ? 0.085 : -0.085) + (hash(j) - 0.5) * 0.02, 0.036];
     return [x + (u * Math.cos(a) - w * Math.sin(a)) * size, y + (u * Math.sin(a) + w * Math.cos(a)) * size, r * size];
   }
   wrap(s) { const L = this.loop.L; return ((s % L) + L) % L; }
@@ -123,7 +123,7 @@ export class Town {
   pose(v) {
     const q = at(v.ln, v.s);
     if (v.name === 'ferry') return { x: q[0], y: q[1], a: v.ang ?? headOf(q, true), size: this.k === 'phone' ? 48 : 62 };
-    if (v.name === 'evtol') return { x: q[0], y: q[1], a: v.ang ?? headOf(q, true), size: (this.k === 'phone' ? 46 : 60) * mix(0.88, 1.14, v.lift) };
+    if (v.name === 'evtol') return { x: q[0], y: q[1], a: v.ang ?? headOf(q, true), size: (this.k === 'phone' ? 33 : 41) * mix(0.88, 1.14, v.lift) };
     const L = v.ln.L, ground = v.ln === this.land ? ramp(L - v.s, 120, 420) : ramp(v.s, this.k === 'full' ? 330 : 260, 620);
     return { x: q[0], y: q[1], a: headOf(q), size: (this.k === 'phone' ? 48 : 58) * mix(0.84, 1.16, ground) };
   }
