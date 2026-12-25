@@ -32,12 +32,11 @@ export function pickFromIris(payload: { notefile?: { cards?: IrisCard[] } }): Bo
     .sort((a, b) => (filedAt[b] ?? 0) - (filedAt[a] ?? 0))[0];
   const card = newest ? byId.get(newest) : undefined;
   if (!card) return null;
-  const { title, author } = splitTitle(card.title);
-  return {
-    title,
-    author: card.sourceSpec?.author || author,
-    url: card.sourceSpec?.url || undefined,
-  };
+  const sourceAuthor = card.sourceSpec?.author?.trim();
+  const { title, author } = sourceAuthor
+    ? { title: card.title.trim(), author: sourceAuthor }
+    : splitTitle(card.title);
+  return { title, author, url: card.sourceSpec?.url || undefined };
 }
 
 export async function fetchIrisBook(): Promise<Book | null> {
