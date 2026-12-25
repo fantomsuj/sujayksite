@@ -16,7 +16,7 @@ export const ARRIVE = 2.3;
 const EVERY = 14;
 
 export class HomeMap {
-  constructor(cv, body, h1) { this.cv = cv; this.body = body; this.h1 = h1; this.gone = {}; this.auto = 9; this.n = 0; this.order = ['K', 'S', 'J', 'U', 'Y', 'A']; }
+  constructor(cv, body, h1) { this.cv = cv; this.body = body; this.h1 = h1; this.stops = [...document.querySelectorAll('.stop')]; this.focus = null; this.gone = {}; this.auto = 9; this.n = 0; this.order = ['K', 'S', 'J', 'U', 'Y', 'A']; }
 
   /** Lay the map out around the real page: lines leave the wordmark and run into whatever space is empty. */
   layout() {
@@ -43,14 +43,13 @@ export class HomeMap {
     };
     const T = kind === 'half' ? {
       S: '',
-      A: `C${P(0.3, (low + gap - st.y) / st.h)} ${P(0.4, 0.42)} ${P(0.62, 0.38)}S${P(0.9, 0.22)} ${P(1.12, 0.27)}`,
-      Y: `C${P(0.25, (low + 2 * gap - st.y) / st.h)} ${P(0.4, 0.49)} ${P(0.62, 0.46)}S${P(0.95, 0.38)} ${P(1.12, 0.37)}`,
-      K: `C${P(0.24, (low + 3 * gap - st.y) / st.h)} ${P(0.3, 0.52)} ${P(0.33, 0.66)}S${P(0.16, 0.9)} ${P(0.18, 1.15)}`,
-      L: `C${P(0.16, (low + 4 * gap - st.y) / st.h)} ${P(0.2, 0.5)} ${P(0.16, 0.68)}S${P(0.02, 0.9)} ${P(0.05, 1.15)}`,
+      K: `C${P(0.2, (low + 3 * gap - st.y) / st.h)} ${P(0.2, 0.5)} ${P(0.2, 0.68)}S${P(0.1, 0.9)} ${P(0.12, 1.15)}`,
+      L: `C${P(0.16, (low + 4 * gap - st.y) / st.h)} ${P(0.13, 0.46)} ${P(0.13, 0.66)}S${P(0.02, 0.9)} ${P(0.05, 1.15)}`,
     } : { S: '', A: '', Y: '', K: '', L: '' };
     if (kind === 'half') {
-      const v = (low - st.y) / st.h;
-      T.S = `M${P(0.3, -0.2)}C${P(0.3, v * 0.6)} ${P(0.24, v)} ${st.x + 10},${low}L${st.x},${low}`;
+      // The first three turn up out of town side by side; the last two turn down.
+      const ux = st.x + st.w * 0.2, up3 = (i) => { const y = low + i * gap, x = ux + i * gap, q = 90 + i * gap; return [`C${x - q * 0.4},${y} ${x},${y - q * 0.6} ${x},${y - q}L${x},${-H * 0.2}`, `M${x},${-H * 0.2}L${x},${y - q}C${x},${y - q * 0.6} ${x - q * 0.4},${y} ${st.x},${y}`]; };
+      T.S = up3(0)[1]; T.A = up3(1)[0]; T.Y = up3(2)[0];
     }
     if (kind === 'full') {
       // Down the right edge as one bundle. The outer two leave to the right; the inner three turn left together, under the tagline.
@@ -80,7 +79,8 @@ export class HomeMap {
 
     // The rest of town, with its own timetable. Keep it running through a resize that doesn't change the layout.
     const small = kind === 'phone' ? 14 : kind === 'half' ? 17 : 19;
-    this.small = small; this.town = new Town(P, kind, tw, small); this.coast = this.town.coast;
+    this.small = small; this.town = new Town(P, kind, tw, small); this.coast = this.town.coast; this.town.focus = this.focus;
+    this.stops.forEach((el) => { const [x, y, side] = this.town.labels[el.dataset.stop]; Object.assign(el.style, { left: `${x}px`, top: `${y}px`, transform: `translate(${{ left: '0', center: '-50%', right: '-100%' }[side]}, -50%)` }); });
     // Waves fill the water side of the coast, thinning out from the shore.
     this.waves = [];
     for (let i = 0; i < (kind === 'phone' ? 70 : 260); i++) {
@@ -95,6 +95,8 @@ export class HomeMap {
     this.nav = box(document.querySelector('.site-header')).b; this.font = c.font; Object.assign(this, { W, H, z, tw, kind, st, h, size: [W, H, innerWidth].join() });
   }
 
+  /** Pick out one stop: its ride and everyone going there keep their colour. */
+  look(page) { this.focus = page; if (this.town) this.town.focus = page; this.stops.forEach((el) => el.classList.toggle('on', el.dataset.stop === page)); this.last = -1; }
   send(k, t) { if (t > ARRIVE + 0.7 && (this.gone[k] === undefined || t - this.gone[k] > 5)) { this.gone[k] = t; this.auto = Math.max(this.auto, t + EVERY); return true; } }
   hit(px, py) {
     const b = this.h1.getBoundingClientRect(), z = parseFloat(getComputedStyle(this.h1).fontSize) / 600, u = (px - b.left) / z, v = (py - b.top) / z;

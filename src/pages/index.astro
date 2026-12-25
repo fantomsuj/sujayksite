@@ -1,8 +1,15 @@
 ---
 import Base from '../layouts/Base.astro';
+import { nav } from '../data/site';
+
+const stops = nav.filter((item) => item.href !== '/');
 ---
 <Base home footerDelay={0.2}>
   <canvas slot="backdrop" class="map" aria-hidden="true"></canvas>
+  <!-- Names of the stops on the map. The header has the same links for keyboards and screen readers. -->
+  <div slot="backdrop" class="stops" aria-hidden="true">
+    {stops.map((s) => <a class="stop" href={s.href} data-stop={s.label.toLowerCase()} tabindex="-1">{s.label}</a>)}
+  </div>
   <section class="wordmark-wrap">
     <h1 class="wordmark" aria-label="Sujay K">SUJAYK</h1>
     <p class="tagline appear">
@@ -72,6 +79,20 @@ import Base from '../layouts/Base.astro';
         button.textContent = paused ? 'Play animation' : 'Pause animation';
       });
     }
+    document.body.classList.add('map-ready');
+    // Pointing at a page, here or in the header, picks out its stop.
+    document.querySelectorAll<HTMLAnchorElement>('.site-header a, .stop').forEach((a) => {
+      const page = a.dataset.stop ?? document.querySelector<HTMLElement>(`.stop[href="${a.getAttribute('href')}"]`)?.dataset.stop;
+      if (!page) return;
+      const look = (p: string | null) => {
+        map.look(p);
+        if (still) map.frame(9, true);
+      };
+      a.addEventListener('pointerenter', () => look(page));
+      a.addEventListener('pointerleave', () => look(null));
+      a.addEventListener('focus', () => look(page));
+      a.addEventListener('blur', () => look(null));
+    });
     h1.classList.add('mapped');
   });
 </script>
