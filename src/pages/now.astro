@@ -2,10 +2,13 @@
 import Base from '../layouts/Base.astro';
 import TitleLine from '../components/TitleLine.astro';
 import { fallbackBook, readwiseFeed } from '../data/reading';
-import { fetchCurrentBook, feedUrl } from '../lib/readwise';
+import { feedUrl, fetchShelf, pickCurrent, toBooks } from '../lib/readwise';
+import { fetchIrisBook, irisFeedUrl, withReadwiseCover } from '../lib/iris';
 import listening from '../data/listening.json';
 
-const book = (await fetchCurrentBook()) ?? fallbackBook;
+const [irisBook, shelf] = await Promise.all([fetchIrisBook(), fetchShelf()]);
+const book =
+  (irisBook && withReadwiseCover(irisBook, toBooks(shelf))) ?? pickCurrent(shelf) ?? fallbackBook;
 ---
 <Base title="Now" description="What am I up to now?">
   <h1 class="page-title appear from-top">Now</h1>
@@ -27,6 +30,7 @@ const book = (await fetchCurrentBook()) ?? fallbackBook;
       id="reading-now"
       href={book.url ?? 'https://readwise.io/books'}
       data-feed={feedUrl}
+      data-iris={irisFeedUrl}
       data-token={readwiseFeed.publicToken}
     >
       {book.cover && <img src={book.cover} alt="" width="64" height="96" loading="lazy" onerror="this.remove()" />}
@@ -60,31 +64,38 @@ const book = (await fetchCurrentBook()) ?? fallbackBook;
 </Base>
 
 <script>
-  // Refresh the book from the Readwise feed so the page stays current between deploys.
-  import { pickCurrent } from '../lib/readwise';
+  // Refresh the book in the browser so the page stays current between deploys.
+  // Iris wins when its public link is set; Readwise supplies the cover.
+  import { pickCurrent, toBooks } from '../lib/readwise';
+  import { pickFromIris, withReadwiseCover } from '../lib/iris';
 
   const el = document.getElementById('reading-now') as HTMLAnchorElement | null;
+  const getJson = (url: string, headers: Record<string, string> = {}) =>
+    url ? fetch(url, { headers }).then((r) => (r.ok ? r.json() : null)).catch(() => null) : Promise.resolve(null);
+
   if (el?.dataset.feed && el.dataset.token) {
-    fetch(el.dataset.feed, { headers: { 'Books-Public-Token': el.dataset.token } })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        const book = data && pickCurrent(data.results);
-        if (!book) return;
-        el.querySelector('.reading-title')!.textContent = book.title;
-        el.querySelector('.reading-author')!.textContent = book.author;
-        el.href = book.url ?? 'https://readwise.io/books';
-        let img = el.querySelector('img');
-        if (!book.cover) {
-          img?.remove();
-        } else {
-          if (!img) {
-            img = Object.assign(document.createElement('img'), { alt: '', width: 64, height: 96 });
-            img.onerror = () => img?.remove();
-            el.prepend(img);
-          }
-          img.src = book.cover;
+    Promise.all([
+      getJson(el.dataset.iris ?? ''),
+      getJson(el.dataset.feed, { 'Books-Public-Token': el.dataset.token }),
+    ]).then(([iris, readwise]) => {
+      const shelf = readwise?.results ?? [];
+      const fromIris = iris && pickFromIris(iris);
+      const book = fromIris ? withReadwiseCover(fromIris, toBooks(shelf)) : pickCurrent(shelf);
+      if (!book) return;
+      el.querySelector('.reading-title')!.textContent = book.title;
+      el.querySelector('.reading-author')!.textContent = book.author;
+      el.href = book.url ?? 'https://readwise.io/books';
+      let img = el.querySelector('img');
+      if (!book.cover) {
+        img?.remove();
+      } else {
+        if (!img) {
+          img = Object.assign(document.createElement('img'), { alt: '', width: 64, height: 96 });
+          img.onerror = () => img?.remove();
+          el.prepend(img);
         }
-      })
-      .catch(() => {});
+        img.src = book.cover;
+      }
+    });
   }
 </script>
