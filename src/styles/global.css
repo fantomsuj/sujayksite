@@ -103,6 +103,12 @@ a:focus-visible {
   outline-offset: 4px;
 }
 
+/* Above the wordmark, whose tall glyph boxes would otherwise catch the clicks. */
+.site-header {
+  position: relative;
+  z-index: 1;
+}
+
 /* Header: four links spread edge to edge */
 .site-header nav {
   display: flex;
