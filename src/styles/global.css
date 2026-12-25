@@ -343,6 +343,25 @@ h2.bold {
   pointer-events: none;
 }
 
+.map-pause {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.map-pause:hover {
+  color: var(--bright);
+}
+
+.map-pause:focus-visible {
+  outline: 1px solid var(--bright);
+  outline-offset: 4px;
+}
+
 /* Leaves room under the wordmark for the bundle of tracks. */
 .tagline {
   margin: calc(var(--gap) + 46px) 0 0;

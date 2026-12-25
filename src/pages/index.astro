@@ -20,7 +20,7 @@ import Base from '../layouts/Base.astro';
 </Base>
 
 <script>
-  import { HomeMap } from '../scripts/map/home-map.js';
+  import { ARRIVE, HomeMap } from '../scripts/map/home-map.js';
 
   const canvas = document.querySelector<HTMLCanvasElement>('.map')!;
   const h1 = document.querySelector<HTMLElement>('.wordmark')!;
@@ -33,20 +33,44 @@ import Base from '../layouts/Base.astro';
       map.frame(9, true);
       addEventListener('resize', () => map.frame(9, true));
     } else {
-      const start = performance.now();
-      const now = () => (performance.now() - start) / 1000;
+      // The full arrival plays on the first visit and on reload. Coming back
+      // from another page, the wordmark is already parked.
+      const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+      let seen = false;
+      try {
+        seen = sessionStorage.getItem('map-seen') === '1' && nav?.type !== 'reload';
+        sessionStorage.setItem('map-seen', '1');
+      } catch {
+        // Storage is blocked: just play the arrival.
+      }
+
+      // The map's own clock: it stops while paused or in a hidden tab.
+      let t = seen ? ARRIVE + 1 : 0;
+      let last = performance.now();
+      let paused = false;
       const loop = () => {
-        map.frame(now(), false);
+        const now = performance.now();
+        if (!paused) t += Math.min((now - last) / 1000, 0.1);
+        last = now;
+        map.frame(t, false);
         requestAnimationFrame(loop);
       };
       loop();
+
       // Hovering or tapping a letter sends its train off.
       const poke = (e: PointerEvent) => {
-        const letter = map.hit(e.clientX, e.clientY);
-        if (letter) map.send(letter, now());
+        const letter = !paused && map.hit(e.clientX, e.clientY);
+        if (letter) map.send(letter, t);
       };
       h1.addEventListener('pointermove', poke);
       h1.addEventListener('pointerdown', poke);
+
+      const button = document.querySelector<HTMLButtonElement>('.map-pause')!;
+      button.hidden = false;
+      button.addEventListener('click', () => {
+        paused = !paused;
+        button.textContent = paused ? 'Play animation' : 'Pause animation';
+      });
     }
     h1.classList.add('mapped');
   });

@@ -16,7 +16,7 @@ export class Town {
       fly: `M${P(0.32, 0.215)}C${P(0.5, 0.22)} ${P(0.6, 0.23)} ${P(0.78, 0.2)}C${P(0.9, 0.17)} ${P(0.9, 0.1)} ${P(0.76, 0.1)}L${P(0.3, 0.1)}C${P(0.1, 0.1)} ${P(0, -0.1)} ${P(-0.2, -0.5)}`,
       runway: `M${P(0.8, 0.1)}L${P(0.24, 0.1)}`, shuttle: `M${P(1.75, 0.38)}C${P(1.2, 0.37)} ${P(0.9, 0.47)} ${P(0.6, 0.45)}C${P(0.52, 0.443)} ${P(0.42, 0.45)} ${P(0.36, 0.45)}`,
       gn: `M${P(0.32, 0.28)}C${P(0.36, 0.33)} ${P(0.5, 0.36)} ${P(0.5, 0.5)}`, sp: `M${P(0.5, 0.5)}C${P(0.52, 0.56)} ${P(0.34, 0.58)} ${P(0.33, 0.68)}`,
-      ferry: `M${P(0.41, 0.77)}C${P(0.6, 0.84)} ${P(0.9, 0.76)} ${P(1.35, 0.82)}`, pier: `M${P(0.33, 0.64)}L${P(0.33, 0.755)}`,
+      ferry: `M${P(0.41, 0.77)}C${P(0.6, 0.84)} ${P(0.9, 0.76)} ${P(1.35, 0.82)}`, pier: `M${P(0.33, 0.64)}L${P(0.33, 0.79)}`,
       coast: `M${P(-0.1, 0.72)}C${P(0.1, 0.6)} ${P(0.4, 0.7)} ${P(0.62, 0.64)}S${P(0.9, 0.56)} ${P(1.1, 0.6)}`,
     } : k === 'half' ? {
       land: `M${P(0.6, 1.25)}C${P(0.8, 0.9)} ${P(1.06, 0.6)} ${P(1.02, 0.3)}S${P(0.94, 0.1)} ${P(0.8, 0.075)}L${P(0.6, 0.05)}C${P(0.5, 0.04)} ${P(0.5, 0.125)} ${P(0.6, 0.135)}`,
@@ -37,6 +37,9 @@ export class Town {
       ferry: `M${P(0.7, 0.96)}C${P(0.8, 1)} ${P(0.9, 0.9)} ${P(1.2, 0.92)}`, pier: `M${P(0.615, 0.87)}L${P(0.66, 0.945)}`,
       coast: `M${P(0.42, 1.25)}C${P(0.48, 1.02)} ${P(0.56, 1.02)} ${P(0.61, 0.92)}S${P(0.78, 0.82)} ${P(1.1, 0.78)}`,
     };
+    // The ferry docks bow first against the end of the pier, whatever the stage's proportions.
+    const nums = (d) => d.match(/-?[\d.]+/g).map(Number), tip = nums(g.pier).slice(2), [cx, cy] = nums(g.ferry).slice(2), reach = Math.hypot(cx - tip[0], cy - tip[1]), bow = (phone ? 48 : 62) * 0.52 + 3;
+    this.tip = tip; g.ferry = g.ferry.replace(/^M[^C]+/, `M${tip[0] + ((cx - tip[0]) / reach) * bow},${tip[1] + ((cy - tip[1]) / reach) * bow}`);
     for (const key of ['land', 'fly', 'runway', 'loop', 'shuttle', 'gn', 'sp', 'ferry', 'pier', 'coast']) this[key] = g[key] && L(g[key], HUE[key]);
     if (this.loop) { const o = this.loop; o.p.push(...o.p.slice(1, 40)); o.n += 39; } // a little overlap, so a car can cross the seam
     const near = (ln, str) => { const [x, y] = str.split(',').map(Number); let b = 0, bd = 1e9; ln.p.forEach((q, i) => { if (i * ln.ds > ln.L) return; const d = (q[0] - x) ** 2 + (q[1] - y) ** 2; if (d < bd) { bd = d; b = i; } }); return b * ln.ds; };
@@ -51,7 +54,7 @@ export class Town {
       gate: spot(this.gn, 0, k === 'full' ? [0.95, -0.2] : [0.98, 0.12], 62, 2),
       north: spot(this.gn, this.gn.L, north ? [north[2], north[3]] : flat, k === 'half' ? 84 : 66, 2),
       south: spot(this.sp, 0, flat, phone ? 150 : 150, 2),
-      pier: spot(this.sp, this.sp.L, phone ? [1, 0] : [0.75, 0.3], 44, 2),
+      pier: spot(this.pier, this.pier.L / 2, end(this.pier, this.pier.L / 2).slice(2), this.pier.L - 6, 2),
     };
     if (!this.loop) this.nodes.north = this.nodes.south;
     const cap = 8;
@@ -68,10 +71,13 @@ export class Town {
     const from = ['plane', 'ferry', 'loop', 'shuttle', 'shuttle'];
     ways.forEach((w, i) => { for (let j = 0; j < [5, 6, 5, 6, 5][i]; j++) { const p = { plan: [...w], c: INK[HUE[from[i]]], id: this.n++ }; this.people.push(p); this.arrive(p, true); } });
   }
+  /** Whether open water at x, y is clear of the pier. */
+  clear(x, y) { return !this.pier.p.some((q) => Math.hypot(q[0] - x, (q[1] - y) * 1.6) < 24); }
   rnd() { return hash(this.r++ * 1.37); }
 
   /** New faces aboard a ride that has been out of sight. */
-  fill(v) { v.seats = v.seats.map(() => {
+  fill(v) { v.seats = v.seats.map((_, j) => {
+    if (v.name === 'loop' && j % 4 === 1) return { plan: [], id: this.n++ }; // going round for the view
     if (this.rnd() > (v.name === 'shuttle' ? 0.6 : 0.9)) return null;
     const plan = this.plan(v); return { plan: plan || [], fresh: !plan, id: this.n++ };
   }); }
@@ -135,20 +141,20 @@ export class Town {
     if (off >= 0) { // everyone off first
       const p = v.seats[off], [x, y] = this.seatXY(v, off); v.seats[off] = null; v.next = t + (v.cars ? 0.08 : 0.2);
       if (v.name === 'loop') p.plan.shift();
-      Object.assign(p, { x, y, c: v.c, out: t, spot: null }); this.people.push(p); this.arrive(p); return;
+      Object.assign(p, { x, y, c: v.c, out: t, spot: null }); this.people.push(p); this.arrive(p); if (v.name === 'ferry') p.route.unshift(this.tip); return;
     }
     const code = v.name + '@' + v.at, open = t - v.dock < (v.name === 'loop' ? 9 : 26), queue = open ? this.people.filter((p) => p.mode === 'wait' && p.plan[0].startsWith(code)) : [];
     const free = v.seats.map((p, j) => (p ? -1 : j)).filter((j) => j >= 0);
     if (queue.length && free.length) {
       const j = free[Math.floor(this.rnd() * free.length)], [x, y] = this.seatXY(v, j);
       queue.sort((a, b) => (a.x - x) ** 2 + (a.y - y) ** 2 - (b.x - x) ** 2 - (b.y - y) ** 2);
-      const p = queue[0]; p.mode = 'board'; p.route = [[x, y]]; p.v = v; p.j = j; v.seats[j] = { hold: p, fresh: true, plan: [] }; this.leave(p);
+      const p = queue[0]; p.mode = 'board'; p.route = v.name === 'ferry' ? [this.tip, [x, y]] : [[x, y]]; p.v = v; p.j = j; v.seats[j] = { hold: p, fresh: true, plan: [] }; this.leave(p);
       v.next = t + (v.cars ? 0.1 : 0.24); return;
     }
     if (v.seats.some((p) => p && p.hold) || t - v.dock < (v.name === 'loop' ? 3.4 : 6)) return;
     // Everything holds for their connections, but not forever.
     const aboard = v.seats.filter(Boolean).length;
-    if (v.name === 'loop' ? aboard < 5 && t - v.dock < 9 : aboard < v.seats.length * (v.name === 'shuttle' ? 0.4 : 0.7) && t - v.dock < 24) return;
+    if (v.name === 'loop' ? aboard < 13 && t - v.dock < 9 : aboard < v.seats.length * (v.name === 'shuttle' ? 0.4 : 0.7) && t - v.dock < 24) return;
     v.st = 'out'; v.vel = 0;
     if (v.name === 'loop') v.to = v.at === 'north' ? 'south' : 'north';
     if (v.name === 'plane') { v.ln = this.fly; v.s = 0; }
@@ -198,7 +204,7 @@ export class Town {
     ctx.strokeStyle = grey(48); ctx.lineWidth = this.k === 'phone' ? 15 : 20; ctx.lineCap = 'butt'; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
     ctx.lineCap = 'round'; ctx.strokeStyle = grey(30); // platforms and the gate apron
     for (const n of new Set(Object.values(this.nodes))) { if (n === this.nodes.pier) continue; ctx.lineWidth = 21; const l = n.len / 2 - 4; ctx.beginPath(); ctx.moveTo(n.x - n.dx * l, n.y - n.dy * l); ctx.lineTo(n.x + n.dx * l, n.y + n.dy * l); ctx.stroke(); }
-    ctx.fillStyle = grey(74); ctx.save(); const w = this.pier.width; this.pier.width = 9; track(ctx, this.pier, 0, this.pier.L); this.pier.width = w; ctx.restore();
+    ctx.fillStyle = grey(74); ctx.save(); const w = this.pier.width; this.pier.width = 19; track(ctx, this.pier, 0, this.pier.L); this.pier.width = w; ctx.restore();
     ctx.globalAlpha = 1;
     dashes(ctx, this.runway, 6, this.runway.L, grey(150), () => show, 8, 8, 1.6);
     for (const ln of [this.gn, this.sp]) dashes(ctx, ln, 0, ln.L, grey(84), () => show, 1.5, 8, 1.8);
@@ -243,7 +249,7 @@ export class Town {
   crowd(ctx, show) {
     const r = this.k === 'phone' ? 2.3 : 2.5, by = {}; ctx.globalAlpha = show;
     for (const p of this.people) {
-      const inside = (p.out && this.t - p.out < 0.3) || (p.mode === 'board' && p.route.length && Math.hypot(p.route[0][0] - p.x, p.route[0][1] - p.y) < (p.v.name === 'plane' ? 3 : 5));
+      const inside = (p.out && this.t - p.out < 0.3) || (p.mode === 'board' && p.route.length === 1 && Math.hypot(p.route[0][0] - p.x, p.route[0][1] - p.y) < (p.v.name === 'plane' ? 3 : 5));
       (by[inside ? '#000' : rgb(mixC(p.c, [255, 255, 255], 0.3))] ||= []).push(p);
     }
     for (const [c, ps] of Object.entries(by)) { ctx.fillStyle = c; ctx.beginPath(); for (const p of ps) { const j = p.mode === 'wait' ? 0.5 : 1.3, k = Math.floor(this.t * (p.mode === 'wait' ? 2 : 12)); dot(ctx, p.x + (hash(p.id + k) - 0.5) * j, p.y + (hash(p.id + k + 9) - 0.5) * j, r, p.id); } ctx.fill(); }

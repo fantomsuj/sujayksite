@@ -11,7 +11,9 @@ const LETTERS = [
   ['Y', 'purple', [883, 9], 'L933,280Q942,320 955,345L955,489'], ['Y', 'magenta', [1029, 9], 'L977,290'],
   ['K', 'orange', [1104, 9], 'L1104,489'], ['K', 'leaf', [1245, 9], 'L1176,215Q1168,240 1178,262L1253,489'],
 ];
+/** Seconds until the wordmark has pulled in, and between letters leaving on their own. */
 export const ARRIVE = 2.3;
+const EVERY = 14;
 
 export class HomeMap {
   constructor(cv, body, h1) { this.cv = cv; this.body = body; this.h1 = h1; this.gone = {}; this.auto = 9; this.n = 0; this.order = ['K', 'S', 'J', 'U', 'Y', 'A']; }
@@ -43,16 +45,23 @@ export class HomeMap {
       S: '',
       A: `C${P(0.3, (low + gap - st.y) / st.h)} ${P(0.4, 0.42)} ${P(0.62, 0.38)}S${P(0.9, 0.22)} ${P(1.12, 0.27)}`,
       Y: `C${P(0.25, (low + 2 * gap - st.y) / st.h)} ${P(0.4, 0.49)} ${P(0.62, 0.46)}S${P(0.95, 0.38)} ${P(1.12, 0.37)}`,
-      K: `C${P(0.16, (low + 3 * gap - st.y) / st.h)} ${P(0.2, 0.5)} ${P(0.16, 0.68)}S${P(0.02, 0.9)} ${P(0.05, 1.15)}`,
-      L: `C${P(0.24, (low + 4 * gap - st.y) / st.h)} ${P(0.3, 0.52)} ${P(0.33, 0.66)}S${P(0.16, 0.9)} ${P(0.18, 1.15)}`,
-    } : {
-      S: `M${P(-0.6, 0.3)}C${P(0.1, 0.34)} ${P(0.3, 0.06)} ${P(0.6, 0.1)}S${mx},${st.y + st.h * 0.1} ${mx},${low + r}Q${mx},${low} ${mx - r},${low}`,
-      A: `C${mx - gap},${st.y + st.h * 0.16} ${P(0.7, 0.08)} ${P(0.5, 0.15)}S${P(0.1, 0.08)} ${P(-0.6, 0.18)}`,
-      Y: `C${mx - 2 * gap},${st.y + st.h * 0.2} ${mx},${st.y + st.h * 0.3} ${W + 90},${st.y + st.h * 0.3}`,
-      K: `C${mx - 3 * gap},${st.y + st.h * 0.3} ${mx - gap},${st.y + st.h * 0.38} ${W + 90},${st.y + st.h * 0.38}`,
-      L: `C${mx - 4 * gap},${st.y + st.h * 0.22} ${P(0.7, 0.17)} ${P(0.5, 0.21)}S${P(0.1, 0.18)} ${P(-0.6, 0.26)}`,
-    };
-    if (kind === 'half') T.S = `M${P(0.36, -0.2)}C${P(0.36, 0.1)} ${P(0.34, 0.2)} ${P(0.22, (low - st.y) / st.h - 0.05)}S${P(0.1, (low - st.y) / st.h)} ${st.x},${low}`;
+      K: `C${P(0.24, (low + 3 * gap - st.y) / st.h)} ${P(0.3, 0.52)} ${P(0.33, 0.66)}S${P(0.16, 0.9)} ${P(0.18, 1.15)}`,
+      L: `C${P(0.16, (low + 4 * gap - st.y) / st.h)} ${P(0.2, 0.5)} ${P(0.16, 0.68)}S${P(0.02, 0.9)} ${P(0.05, 1.15)}`,
+    } : { S: '', A: '', Y: '', K: '', L: '' };
+    if (kind === 'half') {
+      const v = (low - st.y) / st.h;
+      T.S = `M${P(0.3, -0.2)}C${P(0.3, v * 0.6)} ${P(0.24, v)} ${st.x + 10},${low}L${st.x},${low}`;
+    }
+    if (kind === 'full') {
+      // Down the right edge as one bundle. The outer two leave to the right; the inner three turn left together, under the tagline.
+      const off = (i, v) => `C${mx - i * gap},${st.y + st.h * (v - 0.06)} ${mx - i * gap + 14},${st.y + st.h * v} ${W + 90},${st.y + st.h * v}`;
+      const sweep = (i) => {
+        const x = mx - i * gap, y = st.y + st.h * 0.09 + (4 - i) * gap, q = r + (4 - i) * gap, at = (u, dy) => `${st.x + u * st.w},${y + dy * st.h}`;
+        return `L${x},${y - q}Q${x},${y} ${x - q},${y}C${at(0.65, 0)} ${at(0.55, 0.07)} ${at(0.35, 0.07)}S${at(0.05, 0.01)} ${at(-0.6, 0.03)}`;
+      };
+      T.S = `M${W + 90},${st.y + st.h * 0.24}C${mx + 14},${st.y + st.h * 0.24} ${mx},${st.y + st.h * 0.18} ${mx},${low + r}Q${mx},${low} ${mx - r},${low}`;
+      Object.assign(T, { A: off(1, 0.29), Y: sweep(2), K: sweep(3), L: sweep(4) });
+    }
     if (kind === 'phone') T.S = `M${W + 200},${low}`;
     // S is met from the right: along the top lane of the bundle, then up through the gap beside it.
     const sx = h.x + 233 * z, sIn = T.S + `L${sx + 14},${low}Q${sx},${low} ${sx},${low - 14}L${X(233, 262)}C${X(233, 222)} ${X(190, 226)} ${X(190, 176)}`;
@@ -76,17 +85,17 @@ export class HomeMap {
     this.waves = [];
     for (let i = 0; i < (kind === 'phone' ? 70 : 260); i++) {
       const s = hash(i * 1.7) * this.coast.L, q = at(this.coast, s), d = 14 + hash(i * 2.3) ** 1.2 * st.h * (kind === 'phone' ? 0.5 : 0.5), x = q[0] + d * 0.35, y = q[1] + d;
-      if (y < H - 4 && x > st.x && !(kind === 'phone' && y > foot.y - 6) && !this.waves.some((w) => Math.abs(w[0] - x) < 22 && Math.abs(w[1] - y) < 9)) this.waves.push([x, y, i, 1 - d / (st.h * 0.62)]);
+      if (y < H - 4 && this.town.clear(x, y) && x > st.x && !(kind === 'phone' && y > foot.y - 6) && !this.waves.some((w) => Math.abs(w[0] - x) < 22 && Math.abs(w[1] - y) < 9)) this.waves.push([x, y, i, 1 - d / (st.h * 0.62)]);
     }
     // Where each real glyph sits, so the parked wordmark is the site's own type.
     const node = this.h1.firstChild, cs = getComputedStyle(this.h1), range = document.createRange();
     const c = document.createElement('canvas').getContext('2d'); c.font = `400 ${cs.fontSize} "Big Shoulders"`;
     const m = c.measureText('H'), fs = parseFloat(cs.fontSize), base = h.y + fs * (489 / 600);
     this.glyphs = [...'SUJAYK'].map((ch, i) => { range.setStart(node, i); range.setEnd(node, i + 1); const b = range.getBoundingClientRect(); return [ch, b.left - o.left, base]; });
-    this.font = c.font; Object.assign(this, { W, H, z, tw, kind, st, h, size: [W, H, innerWidth].join() });
+    this.nav = box(document.querySelector('.site-header')).b; this.font = c.font; Object.assign(this, { W, H, z, tw, kind, st, h, size: [W, H, innerWidth].join() });
   }
 
-  send(k, t) { if (t > ARRIVE + 0.7 && (this.gone[k] === undefined || t - this.gone[k] > 5)) { this.gone[k] = t; this.auto = Math.max(this.auto, t + 8); return true; } }
+  send(k, t) { if (t > ARRIVE + 0.7 && (this.gone[k] === undefined || t - this.gone[k] > 5)) { this.gone[k] = t; this.auto = Math.max(this.auto, t + EVERY); return true; } }
   hit(px, py) {
     const b = this.h1.getBoundingClientRect(), z = parseFloat(getComputedStyle(this.h1).fontSize) / 600, u = (px - b.left) / z, v = (py - b.top) / z;
     if (v < -5 || v > 505 || u < 10 || u > 1290) return null;
@@ -106,7 +115,7 @@ export class HomeMap {
 
   frame(t, still) {
     if (!this.size || this.size !== [this.body.clientWidth, this.body.offsetHeight, innerWidth].join()) { this.layout(); this.last = -1; }
-    if (t > this.auto && !still) { this.auto = t + 8; this.send(this.order[this.n++ % 6], t); }
+    if (t > this.auto && !still) { this.auto = t + EVERY; this.send(this.order[this.n++ % 6], t); }
     const T = tick(t); if (T === this.last) return; this.last = T;
     const { W, H, z, tw, kind, small } = this, dpr = sizeCanvas(this.cv, W, H), ctx = this.cv.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
@@ -154,6 +163,9 @@ export class HomeMap {
       for (const [a, b, sd] of o.cs) if (car(ctx, line, a, b, o.w, sd)) ctx.fill();
       riders(ctx, line, o.cs, o.w, ramp(o.heat, 0.2, 0.8)); ctx.globalAlpha = 1;
     }
+    // Trains going up slip into a tunnel below the navigation, so its links stay readable.
+    const dusk = ctx.createLinearGradient(0, this.nav, 0, top - 2); dusk.addColorStop(0, '#000'); dusk.addColorStop(1, 'transparent');
+    ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = dusk; ctx.fillRect(0, 0, kind === 'half' ? this.st.x : W, top - 2); ctx.globalCompositeOperation = 'source-over';
     // Parked, a letter is simply the site's type again.
     ctx.font = this.font; ctx.textBaseline = 'alphabetic';
     const gr = ctx.createLinearGradient(this.h.x, 0, this.h.x + 1280 * z, 0); gr.addColorStop(0, '#c2c2c2'); gr.addColorStop(1, '#dedede'); ctx.fillStyle = gr;
