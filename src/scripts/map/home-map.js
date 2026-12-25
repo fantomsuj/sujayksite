@@ -1,0 +1,165 @@
+/* The home page: letters of the wordmark are trains, and the town runs in the empty space beside it. */
+import { Town } from './town.js';
+import { TRACK, tick, makeLine, at, track, car, holeOf, riders, inOut, out, rgb, grey, mixC, mix, clamp, ramp, hash, sizeCanvas } from './ink.js';
+
+/** Letter skeletons in 1/600 em, origin at the h1 box. `pre`/`post` get filled in from the page's layout. */
+const LETTERS = [
+  ['S', 'green', [190, 176], 'L190,100C190,45 170,27 121,27C70,27 51,48 51,130C51,215 66,235 121,249C175,262 192,285 192,370C192,452 172,471 121,471C70,471 52,452 52,390L52,315'],
+  ['U', 'blue', [276, 9], 'L276,400C276,455 300,471 345,471C390,471 414,455 414,400L414,9'],
+  ['J', 'red', [619, 9], 'L619,400C619,455 597,471 553,471C508,471 486,455 486,390L486,315'],
+  ['A', 'teal', [691, 489], 'L743,9'], ['A', 'teal', [794, 9], 'L846,489'],
+  ['Y', 'purple', [883, 9], 'L933,280Q942,320 955,345L955,489'], ['Y', 'magenta', [1029, 9], 'L977,290'],
+  ['K', 'orange', [1104, 9], 'L1104,489'], ['K', 'leaf', [1245, 9], 'L1176,215Q1168,240 1178,262L1253,489'],
+];
+export const ARRIVE = 2.3;
+
+export class HomeMap {
+  constructor(cv, body, h1) { this.cv = cv; this.body = body; this.h1 = h1; this.gone = {}; this.auto = 9; this.n = 0; this.order = ['K', 'S', 'J', 'U', 'Y', 'A']; }
+
+  /** Lay the map out around the real page: lines leave the wordmark and run into whatever space is empty. */
+  layout() {
+    // Offsets rather than rects: the tagline and footer may still be sliding in.
+    const box = (el) => { let x = 0, y = 0; for (let e = el; e && e !== this.body; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; } return { x, y, r: x + el.offsetWidth, b: y + el.offsetHeight }; };
+    const o = this.body.getBoundingClientRect(), hb = this.h1.getBoundingClientRect();
+    const W = this.body.clientWidth, H = this.body.offsetHeight, h = { x: hb.left - o.left, y: hb.top - o.top }, z = parseFloat(getComputedStyle(this.h1).fontSize) / 600;
+    const tag = box(document.querySelector('.tagline')), sk = box(document.querySelector('.sketch')), foot = box(document.querySelector('.site-footer'));
+    const kind = W < 810 ? 'phone' : W < 1480 ? 'half' : 'full';
+    const tw = kind === 'phone' ? 4 : kind === 'half' ? 6 : 8, gap = tw * 2, low = h.y + 505 * z + tw; // bundle under the wordmark
+    const st = kind === 'half' ? { x: W * 0.5 + 20, y: 0, w: W * 0.5 - 20, h: Math.min(H, Math.max(innerHeight, 700)) }
+      : kind === 'full' ? { x: sk.r + 40, y: tag.b + 20, w: W - sk.r - 40, h: foot.b - tag.b - 20 }
+      : { x: 0, y: sk.b + 16, w: W, h: Math.max(120, foot.y - sk.b - 32) };
+    const P = (u, v) => `${st.x + u * st.w},${st.y + v * st.h}`, X = (x, y) => `${h.x + x * z},${h.y + y * z}`;
+    const scale = (d) => d.replace(/([\d.]+),([\d.]+)/g, (_, a, b) => X(+a, +b));
+    const up = (x, dx = 0) => [`M${X(x + dx * 3, -900)}C${X(x + dx * 2, -400)} ${X(x + dx, -80)} ${X(x, 9)}`, `C${X(x + dx, -80)} ${X(x + dx * 2, -400)} ${X(x + dx * 3, -900)}`];
+    // Down out of a letter, round a bend, and along the bundle.
+    const r = 5 * gap, mx = W - 22;
+    const lane = (x, i, tail) => {
+      const y = low + i * gap, sx = h.x + x * z;
+      if (kind === 'full' && i === 4) return `C${sx + 14 * z},${y} ${mx - i * gap},${y} ${mx - i * gap},${y + r}` + tail; // the K's leg is already at the edge
+      const turn = `C${sx},${y} ${sx},${y} ${sx + Math.max(12, y - h.y - 489 * z)},${y}`;
+      return turn + (kind === 'phone' ? `L${W + 200},${y}` : kind === 'half' ? `L${st.x},${y}` + tail : `L${mx - r - i * gap},${y}Q${mx - i * gap},${y} ${mx - i * gap},${y + r}` + tail);
+    };
+    const T = kind === 'half' ? {
+      S: '',
+      A: `C${P(0.3, (low + gap - st.y) / st.h)} ${P(0.4, 0.42)} ${P(0.62, 0.38)}S${P(0.9, 0.22)} ${P(1.12, 0.27)}`,
+      Y: `C${P(0.25, (low + 2 * gap - st.y) / st.h)} ${P(0.4, 0.49)} ${P(0.62, 0.46)}S${P(0.95, 0.38)} ${P(1.12, 0.37)}`,
+      K: `C${P(0.16, (low + 3 * gap - st.y) / st.h)} ${P(0.2, 0.5)} ${P(0.16, 0.68)}S${P(0.02, 0.9)} ${P(0.05, 1.15)}`,
+      L: `C${P(0.24, (low + 4 * gap - st.y) / st.h)} ${P(0.3, 0.52)} ${P(0.33, 0.66)}S${P(0.16, 0.9)} ${P(0.18, 1.15)}`,
+    } : {
+      S: `M${P(-0.6, 0.3)}C${P(0.1, 0.34)} ${P(0.3, 0.06)} ${P(0.6, 0.1)}S${mx},${st.y + st.h * 0.1} ${mx},${low + r}Q${mx},${low} ${mx - r},${low}`,
+      A: `C${mx - gap},${st.y + st.h * 0.16} ${P(0.7, 0.08)} ${P(0.5, 0.15)}S${P(0.1, 0.08)} ${P(-0.6, 0.18)}`,
+      Y: `C${mx - 2 * gap},${st.y + st.h * 0.2} ${mx},${st.y + st.h * 0.3} ${W + 90},${st.y + st.h * 0.3}`,
+      K: `C${mx - 3 * gap},${st.y + st.h * 0.3} ${mx - gap},${st.y + st.h * 0.38} ${W + 90},${st.y + st.h * 0.38}`,
+      L: `C${mx - 4 * gap},${st.y + st.h * 0.22} ${P(0.7, 0.17)} ${P(0.5, 0.21)}S${P(0.1, 0.18)} ${P(-0.6, 0.26)}`,
+    };
+    if (kind === 'half') T.S = `M${P(0.36, -0.2)}C${P(0.36, 0.1)} ${P(0.34, 0.2)} ${P(0.22, (low - st.y) / st.h - 0.05)}S${P(0.1, (low - st.y) / st.h)} ${st.x},${low}`;
+    if (kind === 'phone') T.S = `M${W + 200},${low}`;
+    // S is met from the right: along the top lane of the bundle, then up through the gap beside it.
+    const sx = h.x + 233 * z, sIn = T.S + `L${sx + 14},${low}Q${sx},${low} ${sx},${low - 14}L${X(233, 262)}C${X(233, 222)} ${X(190, 226)} ${X(190, 176)}`;
+    const [uIn] = up(276, -14), uOut = up(414, 10)[1], jIn = up(619, 6)[0], aIn = up(794, 18)[0], aOut = up(743, -14)[1], yIn = up(883, -20)[0], y2 = up(1029, 20)[0], kIn = up(1104)[0], lIn = up(1245, 26)[0];
+    const sOut = `C${X(52, 270)} ${X(4, 262)} ${X(4, 200)}L${X(0, -40)}C${X(-2, -200)} ${X(-20, -500)} ${X(-40, -900)}`;
+    const jOut = `C${X(486, 268)} ${X(450, 262)} ${X(450, 205)}L${X(450, -40)}C${X(450, -200)} ${X(460, -500)} ${X(470, -900)}`;
+    const aLow = `M${h.x + 560 * z},${H + 60}`; // the A's left foot is fed from the bundle's own second lane
+    const pres = [sIn, uIn, jIn, `M${h.x - 120},${low + gap}L${h.x + 691 * z - 24},${low + gap}Q${h.x + 688 * z},${low + gap} ${X(691, 489)}`, aIn, yIn, y2, kIn, lIn];
+    const posts = [sOut, uOut, jOut, aOut, lane(846, 1, T.A), lane(955, 2, T.Y), `Q${X(965, 330)} ${X(955, 370)}L${X(955, 489)}` + lane(955, 2, T.Y), lane(1104, 3, T.K), lane(1253, 4, T.L)];
+    this.letters = LETTERS.map(([k, color, , body], i) => {
+      const line = makeLine({ pre: pres[i], letter: scale(body), post: posts[i], color, width: tw, seed: i + 3 }), run = line.L1 - line.L0;
+      return { k, line, run, i, cars: Math.max(1, Math.round((run / z + 9) / 87)) };
+    });
+    // The A's crossbar never leaves; it is a car waiting on a siding.
+    this.bar = { k: 'A', line: makeLine({ letter: `M${X(734, 333)}L${X(804, 333)}`, color: 'ochre', width: tw, seed: 30 }), run: 70 * z, i: 20, cars: 1 };
+
+    // The rest of town, with its own timetable. Keep it running through a resize that doesn't change the layout.
+    const small = kind === 'phone' ? 14 : kind === 'half' ? 17 : 19;
+    this.small = small; this.town = new Town(P, kind, tw, small); this.coast = this.town.coast;
+    // Waves fill the water side of the coast, thinning out from the shore.
+    this.waves = [];
+    for (let i = 0; i < (kind === 'phone' ? 70 : 260); i++) {
+      const s = hash(i * 1.7) * this.coast.L, q = at(this.coast, s), d = 14 + hash(i * 2.3) ** 1.2 * st.h * (kind === 'phone' ? 0.5 : 0.5), x = q[0] + d * 0.35, y = q[1] + d;
+      if (y < H - 4 && x > st.x && !(kind === 'phone' && y > foot.y - 6) && !this.waves.some((w) => Math.abs(w[0] - x) < 22 && Math.abs(w[1] - y) < 9)) this.waves.push([x, y, i, 1 - d / (st.h * 0.62)]);
+    }
+    // Where each real glyph sits, so the parked wordmark is the site's own type.
+    const node = this.h1.firstChild, cs = getComputedStyle(this.h1), range = document.createRange();
+    const c = document.createElement('canvas').getContext('2d'); c.font = `400 ${cs.fontSize} "Big Shoulders"`;
+    const m = c.measureText('H'), fs = parseFloat(cs.fontSize), base = h.y + fs * (489 / 600);
+    this.glyphs = [...'SUJAYK'].map((ch, i) => { range.setStart(node, i); range.setEnd(node, i + 1); const b = range.getBoundingClientRect(); return [ch, b.left - o.left, base]; });
+    this.font = c.font; Object.assign(this, { W, H, z, tw, kind, st, h, size: [W, H, innerWidth].join() });
+  }
+
+  send(k, t) { if (t > ARRIVE + 0.7 && (this.gone[k] === undefined || t - this.gone[k] > 5)) { this.gone[k] = t; this.auto = Math.max(this.auto, t + 8); return true; } }
+  hit(px, py) {
+    const b = this.h1.getBoundingClientRect(), z = parseFloat(getComputedStyle(this.h1).fontSize) / 600, u = (px - b.left) / z, v = (py - b.top) / z;
+    if (v < -5 || v > 505 || u < 10 || u > 1290) return null;
+    return u < 234 ? 'S' : u < 450 ? 'U' : u < 655 ? 'J' : u < 865 ? 'A' : u < 1065 ? 'Y' : 'K';
+  }
+
+  /** Cars of a letter's train. Off its letter it shrinks to the scale of the town. */
+  consist(L, off) {
+    const small = this.small / (50 * this.z), sc = mix(1, Math.min(1, small), inOut(ramp(Math.abs(off), 0, L.run * 0.6 + 160)));
+    const g = 6 * this.z * sc, len = ((L.run - 6 * this.z * (L.cars - 1)) / L.cars) * sc, cs = [];
+    for (let i = 0; i < L.cars; i++) {
+      const a = off >= 0 ? L.line.L0 + off + i * (len + g) : L.line.L1 + off - (L.cars - i) * len - (L.cars - 1 - i) * g;
+      cs.push([a, a + len, L.i * 40 + i + 1]);
+    }
+    return { cs, w: 50 * this.z * sc };
+  }
+
+  frame(t, still) {
+    if (!this.size || this.size !== [this.body.clientWidth, this.body.offsetHeight, innerWidth].join()) { this.layout(); this.last = -1; }
+    if (t > this.auto && !still) { this.auto = t + 8; this.send(this.order[this.n++ % 6], t); }
+    const T = tick(t); if (T === this.last) return; this.last = T;
+    const { W, H, z, tw, kind, small } = this, dpr = sizeCanvas(this.cv, W, H), ctx = this.cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    const grow = still ? 1 : out(ramp(T, 0.15, 2.6)), show = still ? 1 : ramp(T, 0.9, 2.2);
+
+    const town = this.town, clock = still ? 6 : Math.max(0, T - 1.8); while (town.t < clock - 0.01) { if (clock - town.t > 30 && !still) town.t = clock - 1; town.step(); }
+    // Water: little pen strokes that shift every half second.
+    ctx.lineCap = 'round'; ctx.lineWidth = 1.5;
+    this.waves.forEach(([x, y, i, near]) => {
+      const a = show * ramp(show, hash(i) * 0.6, 1) * (0.25 + 0.6 * clamp(near)); if (!a) return;
+      const f = Math.floor(T * 2 + hash(i) * 4) % 4, l = 6 + hash(i + 3) * 5, dx = [0, 1.5, 3, 1.5][f];
+      ctx.strokeStyle = grey(110, a); ctx.beginPath(); ctx.moveTo(x - l + dx, y); ctx.quadraticCurveTo(x - l / 2 + dx, y - 3.4, x + dx, y); ctx.quadraticCurveTo(x + l / 2 + dx, y + 3.4, x + l + dx, y); ctx.stroke();
+    });
+    // Letter trains: pull in on load, then leave when sent.
+    const all = this.letters.map((L) => {
+      const e = this.gone[L.k] === undefined ? 99 : Math.max(0, T - this.gone[L.k]), far = L.line.L - L.line.L0 + 40, back = L.line.L0 * 0.9 + L.run;
+      let off = 0, heat = 0;
+      if (T < ARRIVE + 0.9 && !still) { const a = 0.1 + 0.09 * L.i; off = -Math.min(back, 900) * (1 - out(ramp(T, a, ARRIVE - 0.5 + 0.05 * L.i))); heat = 1 - ramp(T, ARRIVE + 0.1, ARRIVE + 0.8); }
+      else if (e < 2.4) { off = (e / 2.4) ** 2.2 * Math.min(far, 2200); heat = ramp(e, 0, 0.25); }
+      else if (e < 4.2) { off = -Math.min(back, 1100) * (1 - out(ramp(e, 2.4, 4.2))); heat = 1; }
+      else heat = 1 - ramp(e, 4.5, 5.2);
+      return { L, off, heat, ...this.consist(L, off) };
+    });
+    all.push({ L: this.bar, off: 0, heat: all[3].heat, ...this.consist(this.bar, 0) });
+
+    // Tracks. Above the wordmark they fade out before they reach the navigation, unless a train is on them.
+    const top = this.h.y, fade = (c, a) => { const g = ctx.createLinearGradient(0, top - 70 * z - 14, 0, top + 4); g.addColorStop(0, rgb(c, a * 0)); g.addColorStop(1, rgb(c, a)); return g; };
+    const g3 = [TRACK, TRACK, TRACK];
+    town.ground(ctx, grow, show);
+    for (const o of all) {
+      const { line } = o.L, inside = [line.L0 - 5 * z, line.L1 + 5 * z];
+      ctx.fillStyle = fade(g3, 1);
+      const cut = Math.max(o.heat, 0) > 0.02 ? 0 : 1; // the letter's own stretch only shows while its train is out
+      const s1 = line.L1 + (line.L - line.L1) * grow, s0 = line.L0 * (1 - grow);
+      track(ctx, line, s0, inside[0]); track(ctx, line, inside[1], s1);
+      if (!cut) { const hole = holeOf(o.cs, 5); ctx.fillStyle = rgb(mixC(g3, line.color, 0.45), o.heat * 0.9); const a = Math.max(inside[0], Math.min(inside[1], hole[0])), b = Math.min(inside[1], Math.max(inside[0], hole[1])); track(ctx, line, inside[0], a); track(ctx, line, b, inside[1]); }
+    }
+
+    if (show) town.rides(ctx, show);
+    const shade = (x) => mix(194, 222, clamp((x - this.h.x) / (1280 * z)));
+    for (const o of all) if (o.heat > 0) {
+      const { line } = o.L, mid = at(line, (line.L0 + line.L1) / 2)[0], g = shade(mid);
+      if (o.off) for (const [a, b, sd] of o.cs) { ctx.fillStyle = '#000'; if (car(ctx, line, a - 2, b + 2, o.w + 4, sd)) ctx.fill(); }
+      ctx.globalAlpha = ramp(o.heat, 0, 0.5); ctx.fillStyle = rgb(mixC([g, g, g], line.color, ramp(o.heat, 0.3, 1)));
+      for (const [a, b, sd] of o.cs) if (car(ctx, line, a, b, o.w, sd)) ctx.fill();
+      riders(ctx, line, o.cs, o.w, ramp(o.heat, 0.2, 0.8)); ctx.globalAlpha = 1;
+    }
+    // Parked, a letter is simply the site's type again.
+    ctx.font = this.font; ctx.textBaseline = 'alphabetic';
+    const gr = ctx.createLinearGradient(this.h.x, 0, this.h.x + 1280 * z, 0); gr.addColorStop(0, '#c2c2c2'); gr.addColorStop(1, '#dedede'); ctx.fillStyle = gr;
+    for (const [ch, x, y] of this.glyphs) { const heat = Math.max(...all.filter((o) => o.L.k === ch).map((o) => o.heat)); ctx.globalAlpha = 1 - ramp(heat, 0.05, 0.6); if (ctx.globalAlpha) ctx.fillText(ch, x, y); }
+    ctx.globalAlpha = 1;
+
+    if (show) { town.crowd(ctx, show); town.sky(ctx, show); }
+  }
+}

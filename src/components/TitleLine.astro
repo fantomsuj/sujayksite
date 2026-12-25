@@ -1,0 +1,38 @@
+---
+/** The line under a page title, with a vehicle that pulls in as the page opens. */
+interface Props {
+  ride: 'train' | 'boat' | 'foot' | 'plane';
+}
+const { ride } = Astro.props;
+---
+<div class="title-line" data-ride={ride}><canvas aria-hidden="true"></canvas></div>
+
+<script>
+  import { TitleLine } from '../scripts/map/title-line.js';
+
+  const box = document.querySelector<HTMLElement>('.title-line')!;
+  const line = new TitleLine(box.querySelector('canvas'), box.dataset.ride);
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const SETTLED = 4;
+  let start = performance.now();
+  let running = false;
+
+  const loop = () => {
+    const t = (performance.now() - start) / 1000;
+    line.frame(t, still);
+    // Boats keep bobbing; everything else is done once it has arrived.
+    running = !still && (t < SETTLED || box.dataset.ride === 'boat');
+    if (running) requestAnimationFrame(loop);
+  };
+  loop();
+
+  addEventListener('resize', () => {
+    if (!running) loop();
+  });
+  // Hovering the title plays the arrival again.
+  document.querySelector('.page-title')?.addEventListener('pointerenter', () => {
+    if (still || performance.now() - start < SETTLED * 1000) return;
+    start = performance.now();
+    if (!running) loop();
+  });
+</script>

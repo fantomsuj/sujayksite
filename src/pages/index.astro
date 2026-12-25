@@ -2,8 +2,9 @@
 import Base from '../layouts/Base.astro';
 ---
 <Base home footerDelay={0.2}>
+  <canvas slot="backdrop" class="map" aria-hidden="true"></canvas>
   <section class="wordmark-wrap">
-    <h1 class="wordmark appear from-top" aria-label="Sujay K">SUJAYK</h1>
+    <h1 class="wordmark" aria-label="Sujay K">SUJAYK</h1>
     <p class="tagline appear">
       I’m Sujay — a student, entrepreneur, musician, and investor, exploring how
       curiosity turns into projects, companies, and communities
@@ -17,3 +18,36 @@ import Base from '../layouts/Base.astro';
     alt="Charles Darwin's 1837 “I think” notebook sketch of a branching tree of life"
   />
 </Base>
+
+<script>
+  import { HomeMap } from '../scripts/map/home-map.js';
+
+  const canvas = document.querySelector<HTMLCanvasElement>('.map')!;
+  const h1 = document.querySelector<HTMLElement>('.wordmark')!;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // The map traces the wordmark's own glyphs, so it needs the font first.
+  document.fonts.load('400 40px "Big Shoulders"').then(() => {
+    const map = new HomeMap(canvas, document.body, h1);
+    if (still) {
+      map.frame(9, true);
+      addEventListener('resize', () => map.frame(9, true));
+    } else {
+      const start = performance.now();
+      const now = () => (performance.now() - start) / 1000;
+      const loop = () => {
+        map.frame(now(), false);
+        requestAnimationFrame(loop);
+      };
+      loop();
+      // Hovering or tapping a letter sends its train off.
+      const poke = (e: PointerEvent) => {
+        const letter = map.hit(e.clientX, e.clientY);
+        if (letter) map.send(letter, now());
+      };
+      h1.addEventListener('pointermove', poke);
+      h1.addEventListener('pointerdown', poke);
+    }
+    h1.classList.add('mapped');
+  });
+</script>

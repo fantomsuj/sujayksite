@@ -21,6 +21,7 @@ npm run build    # static output in dist/
 | Interests page (`/love`) lists | `src/data/interests.ts` |
 | Header, footer, page shell | `src/layouts/Base.astro` |
 | Styles (colors, fonts, grain, animations) | `src/styles/global.css` |
+| Transit map: wordmark, town, title lines | `src/scripts/map/` |
 | Home page image | `public/i-think.jpg` |
 
 When you change content, bump `updated` in `src/data/site.ts`.
