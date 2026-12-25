@@ -39,6 +39,7 @@ const updated = `${m}/${d}/${y}`;
   </head>
   <body class:list={{ home }}>
     <div class="grain" aria-hidden="true"></div>
+    <slot name="backdrop" />
     <div class="page">
       <header class="site-header appear from-top" style="--delay: 0.1s">
         <nav aria-label="Main">

@@ -1,10 +1,12 @@
 ---
 import Base from '../layouts/Base.astro';
+import TitleLine from '../components/TitleLine.astro';
 import { books, podcasts, tools } from '../data/interests';
 import Favicon from '../components/Favicon.astro';
 ---
 <Base footerDelay={0.3} title="Interests" description="Books, podcasts, and tools that have left a lasting mark on Sujay Kolpuru.">
   <h1 class="page-title appear from-top">Interests</h1>
+  <TitleLine ride="boat" />
   <section class="appear" style="--delay: 0.2s">
     <p class="intro">
     Books, podcasts and tools I keep coming back to.

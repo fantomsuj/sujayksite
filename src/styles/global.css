@@ -43,6 +43,8 @@ html {
 }
 
 body {
+  position: relative;
+  overflow-x: clip;
   margin: 0;
   background: var(--bg);
   color: var(--text);
@@ -73,6 +75,8 @@ body {
 }
 
 .page {
+  position: relative;
+  z-index: 1;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -311,8 +315,67 @@ h2.bold {
   margin-right: -0.06em;
 }
 
+/* The map draws the wordmark itself, as trains that pull in and become the
+   letters. The text stays in the page for layout and screen readers,
+   and shows on its own if the map hasn't started after three seconds. */
+.js .wordmark:not(.mapped) {
+  animation: wordmark-fallback 0.3s 3s both;
+}
+
+.wordmark.mapped {
+  background: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+@keyframes wordmark-fallback {
+  from {
+    opacity: 0;
+  }
+}
+
+.map {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Leaves room under the wordmark for the bundle of tracks. */
 .tagline {
-  margin: var(--gap) 0 0;
+  margin: calc(var(--gap) + 46px) 0 0;
+}
+
+@media (min-width: 1480px) {
+  .tagline {
+    margin-top: calc(var(--gap) + 58px);
+  }
+}
+
+@media (max-width: 809px) {
+  .tagline {
+    margin-top: calc(var(--gap) + 34px);
+  }
+}
+
+/* Line under each inner page's title */
+.page-title:has(+ .title-line) {
+  margin-bottom: 0;
+}
+
+.title-line {
+  height: 56px;
+  margin: 4px 0 calc(var(--gap) - 12px);
+}
+
+.title-line canvas {
+  display: block;
+}
+
+.title-line ~ .intro {
+  margin-top: var(--gap);
 }
 
 .sketch {
@@ -338,8 +401,9 @@ h2.bold {
     aspect-ratio: 309 / 312;
     margin-top: var(--gap);
   }
+  /* Room for the map between the sketch and the footer. */
   body.home main {
-    padding-bottom: var(--gap);
+    padding-bottom: 350px;
   }
 }
 
