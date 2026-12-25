@@ -103,6 +103,12 @@ a:focus-visible {
   outline-offset: 4px;
 }
 
+/* Above the wordmark, whose tall glyph boxes would otherwise catch the clicks. */
+.site-header {
+  position: relative;
+  z-index: 1;
+}
+
 /* Header: four links spread edge to edge */
 .site-header nav {
   display: flex;
@@ -343,6 +349,71 @@ h2.bold {
   pointer-events: none;
 }
 
+.map-pause {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.map-pause:hover {
+  color: var(--bright);
+}
+
+.map-pause:focus-visible {
+  outline: 1px solid var(--bright);
+  outline-offset: 4px;
+}
+
+/* Stop names on the map: a dot in the stop's colour, then the page's name. */
+.stop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  padding: 4px 6px;
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: nowrap;
+  opacity: 0;
+  transition:
+    opacity 0.8s 1.4s,
+    color 0.2s;
+}
+
+.map-ready .stop {
+  opacity: 1;
+}
+
+.stop::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--stop);
+}
+
+.stop.on {
+  color: var(--bright);
+}
+
+/* Same colours as STOPS in src/scripts/map/town.js. */
+.stop[data-stop='projects'] { --stop: rgb(206 74 86); }
+.stop[data-stop='interests'] { --stop: rgb(184 148 78); }
+.stop[data-stop='about'] { --stop: rgb(70 158 112); }
+.stop[data-stop='now'] { --stop: rgb(88 126 184); }
+
+@media (max-width: 809px) {
+  .stop {
+    font-size: 12px;
+  }
+}
+
 /* Leaves room under the wordmark for the bundle of tracks. */
 .tagline {
   margin: calc(var(--gap) + 46px) 0 0;
@@ -403,7 +474,7 @@ h2.bold {
   }
   /* Room for the map between the sketch and the footer. */
   body.home main {
-    padding-bottom: 350px;
+    padding-bottom: 470px;
   }
 }
 
