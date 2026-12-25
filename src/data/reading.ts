@@ -1,12 +1,8 @@
-// "Reading now" on the Now page comes from Iris when `irisShareToken` is set,
-// otherwise from Jay's Readwise Books shelf.
-//
-// Iris: the public link of the "Reading now" notefile. The book is the card
-// filed most recently in its "Reading" section. Turn the link on in Iris
-// (Share > public link) and paste the token from the link here. Iris serves
-// public links live, so filing a new card updates the site.
-export const irisShareToken = '';
-export const irisSection = 'Reading';
+// "Lately highlighting" on the Now page lists the sources Jay highlighted or
+// commented on in Iris, across every notefile. Turn on the feed in Iris
+// (Account > Public reading feed) and paste the token from its address here.
+// The feed shows titles and links only, never highlights or notes.
+export const irisFeedToken = '';
 
 // Mark a book "Currently reading" in Readwise Books and the site picks it up:
 // at build time on Vercel, and live in the visitor's browser after that.
