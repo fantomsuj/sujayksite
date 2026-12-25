@@ -126,6 +126,32 @@ function dashes(ctx, line, s0, s1, color, alpha, on = 9, off = 9, w = 2) {
   ctx.globalAlpha = 1;
 }
 
+/** An eVTOL from above: a cabin, a wing and four rotors on booms. `spin` is the blades' angle; leave it out when they are still. */
+const ROTORS = [[0.25, 0.35], [0.25, -0.35], [-0.21, 0.35], [-0.21, -0.35]];
+export function evtol(ctx, x, y, ang, size, color, spin) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(size, size); ctx.lineCap = ctx.lineJoin = 'round';
+  const body = () => {
+    ctx.beginPath(); ctx.moveTo(0.02, -0.35); ctx.lineTo(0.02, 0.35); for (const y of [-0.35, 0.35]) { ctx.moveTo(-0.21, y); ctx.lineTo(0.25, y); }
+    ctx.moveTo(-0.3, 0); ctx.lineTo(-0.5, 0); ctx.moveTo(-0.5, -0.13); ctx.lineTo(-0.5, 0.13); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, 0, 0.36, 0.125, 0, 0, TAU); ctx.fill();
+  };
+  ctx.fillStyle = ctx.strokeStyle = '#000'; ctx.lineWidth = 0.2; body(); // lift it off whatever is below
+  ctx.beginPath(); for (const [u, v] of ROTORS) { ctx.moveTo(u + 0.23, v); ctx.arc(u, v, 0.23, 0, TAU); } ctx.fill();
+  ctx.fillStyle = ctx.strokeStyle = color; ctx.lineWidth = 0.075; body();
+  ROTORS.forEach(([u, v], i) => {
+    const a = (spin ?? 0.5) * (i % 3 ? 1 : -1) + i, c = Math.cos(a) * 0.17, s = Math.sin(a) * 0.17;
+    ctx.lineWidth = 0.028; ctx.beginPath(); ctx.arc(u, v, 0.185, 0, TAU); ctx.stroke();
+    ctx.lineWidth = 0.055; ctx.beginPath(); ctx.moveTo(u - c, v - s); ctx.lineTo(u + c, v + s); if (spin !== undefined) { ctx.moveTo(u + s, v - c); ctx.lineTo(u - s, v + c); } ctx.stroke();
+  });
+  ctx.restore();
+}
+/** Where an eVTOL lands. */
+export function pad(ctx, x, y, r) {
+  ctx.fillStyle = grey(30); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+  ctx.strokeStyle = grey(84); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y, r - 3, 0, TAU);
+  const h = r * 0.3; for (const s of [-1, 1]) { ctx.moveTo(x + s * h * 0.8, y - h); ctx.lineTo(x + s * h * 0.8, y + h); } ctx.moveTo(x - h * 0.8, y); ctx.lineTo(x + h * 0.8, y); ctx.stroke();
+}
+
 export function sizeCanvas(cv, w, h) {
   const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(5e6 / (w * h))), W = Math.round(w * dpr), H = Math.round(h * dpr);
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; cv.style.width = w + 'px'; cv.style.height = h + 'px'; }
