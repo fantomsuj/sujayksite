@@ -203,16 +203,22 @@ export class Town {
   /** Send a ride off before it is ready. Whoever it leaves behind, or carries past their stop, is furious, and so is the platform it left. One already moving hurries up. */
   shoo(v) {
     if (v.st !== 'dock') { v.rush = true; return; }
-    const code = v.name + '@' + v.at, cross = () => this.t + 2.4 + this.rnd() * 1.4;
+    const code = v.name + '@' + v.at, spot = v.cars ? at(v.ln, v.name === 'loop' ? this.wrap(v.s) : v.s) : at(v.ln, v.s);
+    // It ripples out from the ride, and they glare after it.
+    const cross = (p) => { p.sulk = this.t + (p.x === undefined ? 0 : Math.min(0.7, Math.hypot(p.x - spot[0], p.y - spot[1]) / 130)) + this.rnd() * 0.15; p.mad = p.sulk + 2.6 + this.rnd() * 1.2; p.foe = v; };
     v.seats.forEach((p, j) => {
       if (p?.hold) { v.seats[j] = null; this.arrive(p.hold); } // one foot in the door
-      else if (p && (v.name === 'loop' ? p.plan[0] === '>' + v.at : !p.fresh)) p.mad = cross();
+      else if (p && (v.name === 'loop' ? p.plan[0] === '>' + v.at : !p.fresh)) cross(p);
     });
-    for (const p of this.people) if (p.spot?.[0] === this.nodes[v.at] || p.plan[0]?.startsWith(code) || (p.mode === 'walk' && p.plan[1]?.startsWith(code))) p.mad = cross();
+    for (const p of this.people) if (p.spot?.[0] === this.nodes[v.at] || p.plan[0]?.startsWith(code) || (p.mode === 'walk' && p.plan[1]?.startsWith(code))) cross(p);
     this.depart(v);
   }
-  /** How far a cross passenger is shaking just now. */
-  shake(p) { return p.mad > this.t ? (Math.round(this.t / DT + p.id) % 2 ? 1 : -1) * Math.min(1, p.mad - this.t) : 0; }
+  /** A tantrum in progress: how puffed up (0 to 1 and a bit over), how high off the ground, how squashed, and which way it leans. */
+  tantrum(p) {
+    if (!(p.mad > this.t && this.t >= p.sulk)) return null;
+    const f = Math.round((this.t - p.sulk) / DT), end = Math.round((p.mad - this.t) / DT), b = (f + p.id) % 4;
+    return { f, puff: [0.35, 0.8, 1.25, 1.1][f] ?? [0.15, 0.4, 0.75][end - 1] ?? 1, up: [0, 0.9, 1, 0.3][b], squash: [0.18, -0.1, -0.05, 0.04][b], lean: ((f + p.id) >> 2) & 1 ? 1 : -1 };
+  }
 
   /** Start the next leg of a trip: walk a path, or find a spot to wait. */
   arrive(p, placed) {
@@ -297,7 +303,7 @@ export class Town {
   }
   aboard(ctx, names) {
     ctx.fillStyle = '#000'; ctx.beginPath();
-    for (const name of names) { const v = this.v[name]; if (!v || v.st === 'away') continue; v.seats.forEach((p, j) => { if (!p || p.hold) return; if (v.name === 'shuttle' && this.consist(v)[(j / 8) | 0][0] < 0) return; const [x, y, r] = this.seatXY(v, j); dot(ctx, x + this.shake(p) * r * 0.7, y, r, j); }); }
+    for (const name of names) { const v = this.v[name]; if (!v || v.st === 'away') continue; v.seats.forEach((p, j) => { if (!p || p.hold) return; if (v.name === 'shuttle' && this.consist(v)[(j / 8) | 0][0] < 0) return; const [x, y, r] = this.seatXY(v, j); const m = this.tantrum(p); dot(ctx, x + (m ? m.lean * r * 0.4 : 0), y - (m ? m.up * r * 0.8 : 0), r, j); }); }
     ctx.fill();
   }
   sky(ctx, show) { // whatever flies, over everything
@@ -312,16 +318,36 @@ export class Town {
     ctx.globalAlpha = show; craft(ctx, 'plane', o.x, o.y, o.a, o.size, rgb(this.tint(v.c, 'now')), 9, true); this.aboard(ctx, ['plane']); ctx.globalAlpha = 1;
   }
   crowd(ctx, show) {
-    const r = this.k === 'phone' ? 2.3 : 2.5, by = {}; ctx.globalAlpha = show;
+    const r = this.k === 'phone' ? 2.3 : 2.5, by = {}, cross = []; ctx.globalAlpha = show;
     for (const p of this.people) {
       const inside = (p.out && this.t - p.out < 0.3) || (p.mode === 'board' && p.route.length === 1 && Math.hypot(p.route[0][0] - p.x, p.route[0][1] - p.y) < (p.v.name === 'plane' ? 3 : 5));
+      const m = !inside && this.tantrum(p); if (m) { cross.push([p, m]); continue; }
       (by[inside ? '#000' : rgb(this.tint(mixC(STOPS[p.to].hue, [255, 255, 255], 0.25), p.to))] ||= []).push(p);
     }
-    for (const [c, ps] of Object.entries(by)) { ctx.fillStyle = c; ctx.beginPath(); for (const p of ps) { const j = p.mode === 'wait' ? 0.5 : 1.3, k = Math.floor(this.t * (p.mode === 'wait' ? 2 : 12)); const s = this.shake(p); dot(ctx, p.x + (hash(p.id + k) - 0.5) * j + s * 2.6, p.y + (hash(p.id + k + 9) - 0.5) * j - Math.abs(s) * hash(p.id + k) * 2, r * (s ? 1.2 : 1), p.id); } ctx.fill(); }
-    // Steam off the crossest of them.
-    ctx.strokeStyle = grey(235); ctx.lineWidth = 1.4; ctx.lineCap = 'round'; ctx.beginPath();
-    for (const p of this.people) { const s = this.shake(p); if (!s || p.id % 4) continue; const x = p.x + s * 1.2, y = p.y - r * 2.4; for (const e of [-1, 0, 1]) { ctx.moveTo(x + e * 2.6, y); ctx.lineTo(x + e * 4.8, y - (e ? 3.4 : 5)); } }
-    ctx.stroke();
+    for (const [c, ps] of Object.entries(by)) { ctx.fillStyle = c; ctx.beginPath(); for (const p of ps) { const j = p.mode === 'wait' ? 0.5 : 1.3, k = Math.floor(this.t * (p.mode === 'wait' ? 2 : 12)); dot(ctx, p.x + (hash(p.id + k) - 0.5) * j, p.y + (hash(p.id + k + 9) - 0.5) * j, r, p.id); } ctx.fill(); }
+    for (const [p, m] of cross.sort((a, b) => a[0].y - b[0].y)) this.sulker(ctx, p, m, r);
     ctx.globalAlpha = 1;
+  }
+  /** One cross passenger: puffed up, stomping, and scowling at the ride that left. */
+  sulker(ctx, p, m, r) {
+    const R = r * (1 + 0.9 * m.puff), hue = rgb(this.tint(mixC(STOPS[p.to].hue, [255, 255, 255], 0.25), p.to)), y0 = p.y + r;
+    const [fx, fy] = p.foe.st === 'away' ? [p.x, p.y + 1] : at(p.foe.ln, Math.max(0, p.foe.name === 'loop' ? this.wrap(p.foe.s) : p.foe.s)), d = Math.hypot(fx - p.x, fy - p.y) || 1;
+    ctx.save(); ctx.translate(p.x + m.lean * 0.7, y0 - m.up * r * 1.3 * Math.min(1, m.puff)); ctx.rotate(m.lean * 0.16); ctx.scale(1 + m.squash, 1 - m.squash);
+    ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(0, -R, R + 0.9, 0, 7); ctx.fill(); // keeps neighbours apart
+    ctx.fillStyle = hue; ctx.beginPath(); ctx.arc(0, -R, R, 0, 7); ctx.fill();
+    if (m.puff > 0.7) {
+      // Big low eyes, short brows, pink cheeks and a small pout: more toddler than villain.
+      const ex = ((fx - p.x) / d) * R * 0.18, ey = -R * 0.88 + ((fy - p.y) / d) * R * 0.14, e = R * 0.4;
+      ctx.fillStyle = 'rgba(255, 120, 130, 0.75)'; ctx.beginPath(); for (const s of [-1, 1]) { ctx.moveTo(ex + s * R * 0.62 + R * 0.17, ey + R * 0.36); ctx.arc(ex + s * R * 0.62, ey + R * 0.36, R * 0.17, 0, 7); } ctx.fill();
+      ctx.fillStyle = ctx.strokeStyle = '#000'; ctx.lineCap = 'round'; ctx.beginPath();
+      for (const s of [-1, 1]) { ctx.moveTo(ex + s * e + R * 0.19, ey); ctx.ellipse(ex + s * e, ey, R * 0.19, R * 0.23, 0, 0, 7); } ctx.fill();
+      ctx.lineWidth = R * 0.14; ctx.beginPath(); for (const s of [-1, 1]) { ctx.moveTo(ex + s * R * 0.6, ey - R * 0.5); ctx.lineTo(ex + s * R * 0.28, ey - R * 0.36); }
+      ctx.moveTo(ex - R * 0.13, ey + R * 0.46); ctx.quadraticCurveTo(ex, ey + R * 0.3, ex + R * 0.13, ey + R * 0.46); ctx.stroke();
+    }
+    ctx.restore();
+    if (p.id % 3 === 0 && m.f > 2) { // huffs, now left, now right
+      const q = (m.f + p.id) % 8, s = ((m.f + p.id) >> 3) & 1 ? 1 : -1; if (q > 4) return;
+      ctx.fillStyle = grey(225, 0.85 - q * 0.17); ctx.beginPath(); ctx.arc(p.x + s * (R + 1 + q * 0.9), y0 - R * 1.7 - q * 1.5, 0.9 + q * 0.32, 0, 7); ctx.fill();
+    }
   }
 }
