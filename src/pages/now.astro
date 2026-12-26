@@ -2,10 +2,12 @@
 import Base from '../layouts/Base.astro';
 import TitleLine from '../components/TitleLine.astro';
 import { fallbackBook, readwiseFeed } from '../data/reading';
-import { fetchCurrentBook, feedUrl } from '../lib/readwise';
+import { feedUrl, fetchShelf, pickCurrent } from '../lib/readwise';
+import { fetchHighlighted, irisFeedUrl } from '../lib/iris';
 import listening from '../data/listening.json';
 
-const book = (await fetchCurrentBook()) ?? fallbackBook;
+const [shelf, highlighted] = await Promise.all([fetchShelf(), fetchHighlighted()]);
+const book = pickCurrent(shelf) ?? fallbackBook;
 ---
 <Base title="Now" description="What am I up to now?">
   <h1 class="page-title appear from-top">Now</h1>
@@ -35,6 +37,17 @@ const book = (await fetchCurrentBook()) ?? fallbackBook;
         <span class="reading-author">{book.author}</span>
       </span>
     </a>
+    <div id="highlighted" data-iris={irisFeedUrl} hidden={highlighted.length === 0}>
+      <h3 class="appear" style="--delay: 0.4s">Lately highlighting</h3>
+      <div class="highlighted-rows">
+        {highlighted.map((s) => (
+          <a class="listening appear" style="--delay: 0.4s" href={s.url ?? 'https://thinkwithiris.com/'}>
+            <span>{s.title}</span>
+            <span>{s.byline}</span>
+          </a>
+        ))}
+      </div>
+    </div>
   </section>
 
   {listening.length > 0 && (
@@ -60,31 +73,56 @@ const book = (await fetchCurrentBook()) ?? fallbackBook;
 </Base>
 
 <script>
-  // Refresh the book from the Readwise feed so the page stays current between deploys.
+  // Refresh the book and the Iris list in the browser so the page stays
+  // current between deploys.
   import { pickCurrent } from '../lib/readwise';
+  import { toHighlighted } from '../lib/iris';
+
+  const getJson = (url: string, headers: Record<string, string> = {}) =>
+    url ? fetch(url, { headers }).then((r) => (r.ok ? r.json() : null)).catch(() => null) : Promise.resolve(null);
 
   const el = document.getElementById('reading-now') as HTMLAnchorElement | null;
   if (el?.dataset.feed && el.dataset.token) {
-    fetch(el.dataset.feed, { headers: { 'Books-Public-Token': el.dataset.token } })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        const book = data && pickCurrent(data.results);
-        if (!book) return;
-        el.querySelector('.reading-title')!.textContent = book.title;
-        el.querySelector('.reading-author')!.textContent = book.author;
-        el.href = book.url ?? 'https://readwise.io/books';
-        let img = el.querySelector('img');
-        if (!book.cover) {
-          img?.remove();
-        } else {
-          if (!img) {
-            img = Object.assign(document.createElement('img'), { alt: '', width: 64, height: 96 });
-            img.onerror = () => img?.remove();
-            el.prepend(img);
-          }
-          img.src = book.cover;
+    getJson(el.dataset.feed, { 'Books-Public-Token': el.dataset.token }).then((readwise) => {
+      const book = pickCurrent(readwise?.results ?? []);
+      if (!book) return;
+      el.querySelector('.reading-title')!.textContent = book.title;
+      el.querySelector('.reading-author')!.textContent = book.author;
+      el.href = book.url ?? 'https://readwise.io/books';
+      let img = el.querySelector('img');
+      if (!book.cover) {
+        img?.remove();
+      } else {
+        if (!img) {
+          img = Object.assign(document.createElement('img'), { alt: '', width: 64, height: 96 });
+          img.onerror = () => img?.remove();
+          el.prepend(img);
         }
-      })
-      .catch(() => {});
+        img.src = book.cover;
+      }
+    });
+  }
+
+  const list = document.getElementById('highlighted');
+  const rows = list?.querySelector('.highlighted-rows');
+  if (list?.dataset.iris && rows) {
+    getJson(list.dataset.iris).then((payload) => {
+      if (!payload) return;
+      const items = toHighlighted(payload);
+      rows.replaceChildren(
+        ...items.map((s) => {
+          const a = Object.assign(document.createElement('a'), {
+            className: 'listening',
+            href: s.url ?? 'https://thinkwithiris.com/',
+          });
+          a.append(
+            Object.assign(document.createElement('span'), { textContent: s.title }),
+            Object.assign(document.createElement('span'), { textContent: s.byline }),
+          );
+          return a;
+        }),
+      );
+      list.hidden = items.length === 0;
+    });
   }
 </script>

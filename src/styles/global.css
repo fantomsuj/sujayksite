@@ -258,6 +258,15 @@ h2.bold {
   color: var(--bright);
 }
 
+/* Now: "Lately highlighting" from the Iris reading feed */
+#highlighted h3 {
+  font-family: var(--heading-font);
+  font-weight: 400;
+  font-size: 18px;
+  color: #fff;
+  margin: calc(var(--gap) / 2) 0 6px;
+}
+
 /* Now: "What I'm listening to" rows */
 .listening {
   display: grid;
