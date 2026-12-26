@@ -5,10 +5,12 @@ export interface Project {
   icon?: string;
   name: string;
   url?: string;
-  /** Extra links shown beside the main one, for projects with more than one site. */
-  also?: string[];
+  /** Extra links shown beside the main one. Without a label, the site's address is shown. */
+  also?: { url: string; label?: string }[];
   summary: string;
   kind: string;
+  /** Optional photo from public/, shown above the summary. */
+  photo?: { src: string; alt: string; width: number; height: number };
 }
 
 export const building: Project[] = [
@@ -16,6 +18,12 @@ export const building: Project[] = [
     icon: '/project-icons/pollen.png',
     name: 'Pollen',
     url: 'https://www.pollen.chat/',
+    also: [
+      {
+        label: 'Chrome Web Store',
+        url: 'https://chromewebstore.google.com/detail/pollen/ganeaccgokbnlbcmalfegjhidiphpfhf',
+      },
+    ],
     summary:
       'Saves your Claude, ChatGPT and Gemini chats on your computer so you can search and reuse them.',
     kind: 'Chrome extension',
@@ -37,7 +45,7 @@ export const building: Project[] = [
   {
     name: 'UNC & Duke Course MCPs',
     url: 'https://uncmcp.app/',
-    also: ['https://dukemcp.com/'],
+    also: [{ url: 'https://dukemcp.com/' }],
     summary:
       'Lets AI assistants search classes, check seats and build schedules at UNC and Duke.',
     kind: 'MCP servers',
@@ -45,8 +53,26 @@ export const building: Project[] = [
   {
     icon: '/project-icons/twine.png',
     name: 'Twine',
+    url: 'https://twine-landing-mu.vercel.app/',
+    also: [{ label: 'TestFlight', url: 'https://testflight.apple.com/join/PcKdswWt' }],
     summary: 'A contacts app for remembering the people you meet.',
-    kind: 'App · in progress',
+    kind: 'iPhone app · beta',
+  },
+];
+
+export const work: Project[] = [
+  {
+    name: 'Bedrock Robotics',
+    url: 'https://bedrockrobotics.com/',
+    summary:
+      'Spent seven months at a startup making construction equipment autonomous. I worked on permitting for site prep and built internal tooling for our fleet operations, deployment and maintenance.',
+    kind: 'January to August 2026',
+    photo: {
+      src: '/bedrock.jpg',
+      alt: 'An excavator loading a dump truck on a dusty job site',
+      width: 1008,
+      height: 468,
+    },
   },
 ];
 
@@ -54,6 +80,7 @@ export const earlier: Project[] = [
   {
     icon: '/project-icons/sift.svg',
     name: 'Sift',
+    url: 'https://sift-navy.vercel.app/',
     summary: 'A way to swipe through your tabs.',
     kind: 'Experiment',
   },
