@@ -1,11 +1,12 @@
 /* The town beside the wordmark. One loop train calls at four stops, one for each page of the site.
    Every dot is one passenger with an itinerary: they arrive at one stop, take the loop to another, and leave by the ride there. */
-import { INK, REST, makeLine, at, track, car, craft, dashes, dot, headOf, trainAt, seat, rgb, grey, mixC, mix, clamp, ramp, hash } from './ink.js';
+import { INK, REST, makeLine, at, track, car, craft, evtol, pad, dashes, dot, headOf, trainAt, seat, rgb, grey, mixC, mix, clamp, ramp, hash } from './ink.js';
 
 const DT = 1 / 12;
 /** One rule: every stop is a page of the site, with the ride that page's title line uses. Dots wear the colour of the stop they are heading for. */
-export const STOPS = { projects: { ride: 'shuttle', hue: INK.red }, interests: { ride: 'ferry', hue: INK.ochre }, about: { ride: null, hue: INK.green }, now: { ride: 'plane', hue: INK.blue } };
-const PAGES = Object.keys(STOPS), PAGE = { shuttle: 'projects', ferry: 'interests', plane: 'now' };
+export const STOPS = { projects: { ride: 'shuttle', hue: INK.red }, interests: { ride: 'ferry', hue: INK.ochre }, about: { ride: 'evtol', hue: INK.green }, now: { ride: 'plane', hue: INK.blue } };
+const PAGES = Object.keys(STOPS), PAGE = { shuttle: 'projects', ferry: 'interests', plane: 'now', evtol: 'about' };
+const FULL = 80; // nobody else comes to town past this many
 const CAP = 8, ORDER = ['n', 'e', 's', 'w'];
 
 export class Town {
@@ -27,47 +28,49 @@ export class Town {
     const len = phone ? 60 : 92, side = { n: spot(cx, u - gap, 1, 0, len, 2), e: spot(r + gap, cy, 0, 1, len, 2), s: spot(cx, d + gap, 1, 0, len, 2), w: spot(l - gap, cy, 0, 1, len, 2) };
     this.side = full ? { now: 'w', about: 'n', projects: 'e', interests: 's' } : { now: 'n', about: 'w', projects: 'e', interests: 's' };
 
-    // Each stop's own ground: an airport, a railway, a harbour and a park.
+    // Each stop's own ground: an airport, a railway, a harbour and a landing pad.
     const g = phone ? {
       land: `M${P(1.25, -0.5)}C${P(1.1, 0.04)} ${P(0.9, 0.05)} ${P(0.76, 0.05)}L${P(0.3, 0.05)}C${P(0.14, 0.05)} ${P(0.14, 0.15)} ${P(0.3, 0.155)}`,
       fly: `M${P(0.3, 0.155)}C${P(0.5, 0.16)} ${P(0.6, 0.165)} ${P(0.78, 0.14)}C${P(0.9, 0.12)} ${P(0.9, 0.05)} ${P(0.76, 0.05)}L${P(0.3, 0.05)}C${P(0.1, 0.05)} ${P(0, -0.1)} ${P(-0.2, -0.5)}`,
       runway: `M${P(0.8, 0.05)}L${P(0.24, 0.05)}`, gate: pt(0.32, 0.215), gateDir: [0.99, 0.06],
       ferry: `M${P(0.41, 0.84)}C${P(0.7, 0.9)} ${P(0.95, 0.84)} ${P(1.35, 0.88)}`, pier: `M${P(0.44, 0.76)}L${P(0.47, 0.875)}`,
-      coast: `M${P(-0.1, 0.84)}C${P(0.1, 0.72)} ${P(0.4, 0.81)} ${P(0.62, 0.755)}S${P(0.9, 0.7)} ${P(1.1, 0.72)}`, park: [x0 + 46, d + 12],
+      coast: `M${P(-0.1, 0.84)}C${P(0.1, 0.72)} ${P(0.4, 0.81)} ${P(0.62, 0.755)}S${P(0.9, 0.7)} ${P(1.1, 0.72)}`, pad: [x0 + 46, d + 14], hop: [[-22, 60], [70, 130], [-130, 175]],
     } : full ? {
       land: `M${P(1.2, 0.05)}C${P(0.9, 0.24)} ${P(0.6, 0.24)} ${P(0.23, 0.36)}L${P(0.09, 0.4)}C${P(0.02, 0.43)} ${P(0.02, 0.55)} ${P(0.09, 0.54)}`,
       fly: `M${P(0.09, 0.54)}C${P(0.15, 0.53)} ${P(0.23, 0.5)} ${P(0.26, 0.45)}C${P(0.29, 0.39)} ${P(0.27, 0.35)} ${P(0.23, 0.36)}L${P(0.09, 0.4)}C${P(-0.2, 0.5)} ${P(-0.3, 0)} ${P(-0.1, -0.7)}S${P(0.2, -1.6)} ${P(0.25, -2.4)}`,
       runway: `M${P(0.26, 0.352)}L${P(0.06, 0.408)}`, gate: pt(0.12, 0.63), gateDir: [0.98, -0.12],
       ferry: `M${P(0.7, 0.96)}C${P(0.8, 1)} ${P(0.9, 0.9)} ${P(1.2, 0.92)}`, pier: `M${P(0.6, 0.865)}L${P(0.645, 0.95)}`,
-      coast: `M${P(0.4, 1.25)}C${P(0.46, 1.02)} ${P(0.54, 1.02)} ${P(0.595, 0.915)}S${P(0.78, 0.83)} ${P(1.1, 0.8)}`, park: [cx + rx + 26, u - gap - 6],
+      coast: `M${P(0.4, 1.25)}C${P(0.46, 1.02)} ${P(0.54, 1.02)} ${P(0.595, 0.915)}S${P(0.78, 0.83)} ${P(1.1, 0.8)}`, pad: [cx + rx + 14, u - gap - 32], hop: [[90, 14], [200, 20], [x1 - cx - rx + 100, -70]],
     } : {
       land: `M${P(0.6, 1.25)}C${P(0.8, 0.9)} ${P(1.06, 0.6)} ${P(1.02, 0.3)}S${P(0.94, 0.1)} ${P(0.8, 0.075)}L${P(0.6, 0.05)}C${P(0.5, 0.04)} ${P(0.5, 0.125)} ${P(0.6, 0.135)}`,
       fly: `M${P(0.6, 0.135)}C${P(0.7, 0.15)} ${P(0.78, 0.17)} ${P(0.86, 0.15)}C${P(0.92, 0.13)} ${P(0.9, 0.09)} ${P(0.8, 0.075)}L${P(0.6, 0.05)}C${P(0.2, 0)} ${P(-0.3, 0.08)} ${P(-0.5, 0.17)}S${P(-0.9, 0.7)} ${P(-1.25, 0.8)}`,
       runway: `M${P(0.84, 0.08)}L${P(0.56, 0.045)}`, gate: pt(0.6, 0.175), gateDir: [0.98, 0.12],
       ferry: `M${P(0.575, 0.855)}C${P(0.7, 0.88)} ${P(0.84, 0.8)} ${P(1.2, 0.84)}`, pier: `M${P(0.49, 0.77)}L${P(0.535, 0.835)}`,
-      coast: `M${P(0.24, 1.12)}C${P(0.3, 0.95)} ${P(0.42, 0.94)} ${P(0.45, 0.83)}S${P(0.62, 0.75)} ${P(0.74, 0.735)}S${P(0.92, 0.7)} ${P(1.12, 0.72)}`, park: [l - 34, d + 58],
+      coast: `M${P(0.24, 1.12)}C${P(0.3, 0.95)} ${P(0.42, 0.94)} ${P(0.45, 0.83)}S${P(0.62, 0.75)} ${P(0.74, 0.735)}S${P(0.92, 0.7)} ${P(1.12, 0.72)}`, pad: [l - 34, d + 62], hop: [[6, 90], [-70, 170], [-40, y1 - d + 40]],
     };
     const tx = r + gap * 2, tl = train(3) / 2 + 4; // the railway runs up the far side of the loop's platform
     g.shuttle = `M${x1 + 300},${d + 46}C${x1 + 60},${d + 46} ${tx},${d + 40} ${tx},${cy + tl + 6}L${tx},${cy - tl}`;
     // The ferry docks bow first against the end of the pier, whatever the stage's proportions.
     const pier = nums(g.pier), tip = pier.slice(2), [fx, fy] = nums(g.ferry).slice(2), reach = Math.hypot(fx - tip[0], fy - tip[1]), bow = (phone ? 48 : 62) * 0.52 + 3;
     this.tip = tip; g.ferry = g.ferry.replace(/^M[^C]+/, `M${tip[0] + ((fx - tip[0]) / reach) * bow},${tip[1] + ((fy - tip[1]) / reach) * bow}`);
+    g.evtol = `M${g.pad}C${g.hop.map(([a, b]) => `${g.pad[0] + a},${g.pad[1] + b}`).join(' ')}`;
     // Footpaths from the loop's platforms to where each ride leaves.
     const lane = (a, b) => { const flat = Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; return flat ? `M${a}C${m[0]},${a[1]} ${m[0]},${b[1]} ${b}` : `M${a}C${a[0]},${m[1]} ${b[0]},${m[1]} ${b}`; };
     const from = (page) => { const n = side[this.side[page]]; return [n.x, n.y]; };
-    g.now = lane(from('now'), g.gate); g.interests = lane(from('interests'), pier.slice(0, 2)); g.about = lane(from('about'), g.park);
-    for (const key of ['land', 'fly', 'runway', 'shuttle', 'ferry', 'pier', 'coast']) this[key] = L(g[key]);
+    g.now = lane(from('now'), g.gate); g.interests = lane(from('interests'), pier.slice(0, 2)); g.about = lane(from('about'), g.pad);
+    for (const key of ['land', 'fly', 'runway', 'shuttle', 'ferry', 'evtol', 'pier', 'coast']) this[key] = L(g[key]);
     this.paths = { now: L(g.now), interests: L(g.interests), about: L(g.about) };
     const pm = at(this.pier, this.pier.L / 2);
-    this.nodes = { ...side, rail: side.e, gate: spot(...g.gate, ...g.gateDir, 62, 2), pier: spot(pm[0], pm[1], pm[3], -pm[2], this.pier.L - 6, 2), park: { ...spot(...g.park, 1, 0, 0, 0), r: phone ? 19 : 27 } };
+    this.nodes = { ...side, rail: side.e, gate: spot(...g.gate, ...g.gateDir, 62, 2), pier: spot(pm[0], pm[1], pm[3], -pm[2], this.pier.L - 6, 2), pad: { ...spot(...g.pad, 1, 0, 0, 0), r: phone ? 15 : 19 } };
     /** Where each stop's name goes: x, y and which edge of the text that is. */
-    const boat = at(this.ferry, 0), pr = this.nodes.park.r;
-    this.labels = { projects: tx + 50 > x1 ? [x1 - 4, cy - tl - 18, 'right'] : [tx, cy - tl - 18, 'center'], now: [g.gate[0] + 42, g.gate[1] + (phone ? 2 : 4), 'left'], interests: [boat[0] + 8, boat[1] + (phone ? 30 : 40), 'center'], about: full ? [g.park[0] + pr + 10, g.park[1], 'left'] : [g.park[0], g.park[1] + pr + 14, 'center'] };
+    const boat = at(this.ferry, 0), pr = this.nodes.pad.r + (phone ? 10 : 14);
+    this.labels = { projects: tx + 50 > x1 ? [x1 - 4, cy - tl - 18, 'right'] : [tx, cy - tl - 18, 'center'], now: [g.gate[0] + 42, g.gate[1] + (phone ? 2 : 4), 'left'], interests: [boat[0] + 8, boat[1] + (phone ? 30 : 40), 'center'], about: full ? [g.pad[0] + pr + 8, g.pad[1], 'left'] : [g.pad[0], g.pad[1] + pr + 8, 'center'] };
 
     const cars = phone ? 3 : 4, seats = (n) => Array(n).fill(null);
     this.v = {
       plane: { ln: this.land, s: this.land.L, st: 'dock', at: 'gate', seats: seats(8), top: 230, acc: 95, away: 5 },
       ferry: { ln: this.ferry, s: 0, st: 'dock', at: 'pier', seats: seats(12), top: 44, acc: 22, away: 3.5, ang: null },
+      evtol: { ln: this.evtol, s: 0, st: 'dock', at: 'pad', seats: seats(6), top: 120, acc: 60, away: 4, ang: -0.5, lift: 0 },
       shuttle: { ln: this.shuttle, s: this.shuttle.L * 0.3, st: 'in', at: null, cars: 3, seats: seats(3 * CAP), top: 130, acc: 70, away: 4 },
       loop: { ln: o, cars, seats: seats(cars * CAP), top: phone ? 80 : 105, acc: 60, st: 'dock', at: 's', stops: Object.fromEntries(ORDER.map((s) => [s, mid[s] + train(cars) / 2])) },
     };
@@ -83,12 +86,12 @@ export class Town {
 
   /** The way from one stop to another: walk to the loop, ride it round, walk to the next ride. */
   leg(a, b) {
-    const A = this.side[a], B = this.side[b], last = { projects: 'shuttle@rail', interests: 'ferry@pier', now: 'plane@gate', about: 'stay@park' }[b];
+    const A = this.side[a], B = this.side[b], last = { projects: 'shuttle@rail', interests: 'ferry@pier', now: 'plane@gate', about: 'evtol@pad' }[b];
     return [...(this.paths[a] ? [a + '-'] : []), `loop@${A}>${B}`, ...(this.paths[b] ? [b + '+'] : []), last];
   }
   /** Somewhere other than here, favouring wherever fewest people are heading. */
   choose(here) {
-    const load = (d) => this.people.filter((p) => p.to === d).length / (d === 'about' ? 12 : this.v[STOPS[d].ride]?.seats.length || 12);
+    const load = (d) => this.people.filter((p) => p.to === d).length / (this.v[STOPS[d].ride]?.seats.length || 12);
     return PAGES.filter((d) => d !== here).map((d) => [load(d) + this.rnd() * 0.9, d]).sort((x, y) => x[0] - y[0])[0][1];
   }
   /** Whether open water at x, y is clear of the pier. */
@@ -97,8 +100,10 @@ export class Town {
 
   /** New faces aboard a ride that has been out of sight. They decide where to go as they step off. */
   fill(v) {
+    let room = v.name === 'loop' ? 99 : FULL - this.people.length;
     v.seats = v.seats.map(() => {
       if (this.rnd() > (v.name === 'shuttle' ? 0.5 : v.name === 'loop' ? 0.6 : 0.9)) return null;
+      if (room-- <= 0) return null;
       if (v.name !== 'loop') return { plan: [], id: this.n++ };
       const to = this.choose(), plan = this.leg(to === 'about' ? 'now' : 'about', to);
       return { plan: ['>' + this.side[to], ...plan.slice(plan.findIndex((s) => s.startsWith('loop')) + 1)], to, id: this.n++ };
@@ -110,7 +115,7 @@ export class Town {
       const cs = this.consist(v), c = cs[(j / 8) | 0], st = seat(c[2], j % 8), a = v.ln === this.loop ? this.wrap(mix(c[0], c[1], st[0])) : mix(c[0], c[1], st[0]), q = at(v.ln, a);
       return [q[0] + q[2] * this.small * st[1], q[1] + q[3] * this.small * st[1], this.small * 0.1];
     }
-    const { x, y, a, size } = this.pose(v), [u, w, r] = v.name === 'plane' ? [0.34 - j * 0.1, (hash(j + 3) - 0.5) * 0.05, 0.034] : [0.24 - (j >> 1) * 0.125, (j & 1 ? 0.085 : -0.085) + (hash(j) - 0.5) * 0.02, 0.036];
+    const { x, y, a, size } = this.pose(v), [u, w, r] = v.name === 'evtol' ? [0.17 - (j >> 1) * 0.15, j & 1 ? 0.05 : -0.05, 0.042] : v.name === 'plane' ? [0.34 - j * 0.1, (hash(j + 3) - 0.5) * 0.05, 0.034] : [0.24 - (j >> 1) * 0.125, (j & 1 ? 0.085 : -0.085) + (hash(j) - 0.5) * 0.02, 0.036];
     return [x + (u * Math.cos(a) - w * Math.sin(a)) * size, y + (u * Math.sin(a) + w * Math.cos(a)) * size, r * size];
   }
   wrap(s) { const L = this.loop.L; return ((s % L) + L) % L; }
@@ -121,6 +126,7 @@ export class Town {
   pose(v) {
     const q = at(v.ln, v.s);
     if (v.name === 'ferry') return { x: q[0], y: q[1], a: v.ang ?? headOf(q, true), size: this.k === 'phone' ? 48 : 62 };
+    if (v.name === 'evtol') return { x: q[0], y: q[1], a: v.ang ?? headOf(q, true), size: (this.k === 'phone' ? 33 : 41) * mix(0.88, 1.14, v.lift) };
     const L = v.ln.L, ground = v.ln === this.land ? ramp(L - v.s, 120, 420) : ramp(v.s, this.k === 'full' ? 330 : 260, 620);
     return { x: q[0], y: q[1], a: headOf(q), size: (this.k === 'phone' ? 48 : 58) * mix(0.84, 1.16, ground) };
   }
@@ -131,23 +137,29 @@ export class Town {
     for (const v of Object.values(this.v)) {
       if (v.st === 'dock') { this.exchange(v); continue; }
       if (v.st === 'away') { if (t > v.back) this.enter(v); continue; }
-      const L = v.ln.L; let goal, dir = 1;
+      if (v.name === 'evtol') { // straight up before it goes, straight down once it is back
+        const want = headOf(at(v.ln, v.s), v.st === 'in'), a = v.ang ?? want, df = Math.atan2(Math.sin(want - a), Math.cos(want - a)); v.ang = a + clamp(df, -0.2, 0.2);
+        if (v.st === 'out' && v.lift < 1) { v.lift = Math.min(1, v.lift + DT / 1.6); continue; }
+        if (v.st === 'in' && v.s <= 0) { v.lift = Math.max(0, v.lift - DT / 1.6); if (!v.lift) this.dock(v, 'pad'); continue; }
+      }
+      const L = v.ln.L, hop = v.name === 'evtol'; let goal, dir = 1;
       if (v.name === 'loop') { const g = v.stops[v.to]; goal = v.s + this.wrap(g - v.s); if (goal - v.s > L - 4 && v.vel < 20) goal = v.s; }
-      else if (v.st === 'in') { goal = v.name === 'ferry' ? 0 : L - (v.name === 'shuttle' ? 4 : 0); dir = v.name === 'ferry' ? -1 : 1; }
+      else if (v.st === 'in') { goal = v.name === 'ferry' || hop ? 0 : L - (v.name === 'shuttle' ? 4 : 0); dir = v.name === 'ferry' || hop ? -1 : 1; }
       else { goal = v.name === 'shuttle' ? -20 : L; dir = v.name === 'shuttle' ? -1 : 1; }
       const left = Math.abs(goal - v.s), stopping = v.name === 'loop' || v.st === 'in';
       let top = v.top; if (v.name === 'plane' && v.st === 'out' && v.s < (this.k === 'full' ? 230 : 200)) top = 62; // taxi first
-      v.vel = Math.min(top, v.vel + v.acc * DT, stopping ? Math.sqrt(2 * v.acc * 0.75 * left) + 3 : 1e9);
+      const rush = v.rush ? 1.7 : 1, acc = v.acc * rush;
+      v.vel = Math.min(top * rush, v.vel + acc * DT, stopping ? Math.sqrt(2 * acc * 0.75 * left) + 3 : 1e9);
       const d = Math.min(left, v.vel * DT); v.s += d * dir;
       if (v.name === 'loop') { if (left - d < 0.5) { v.s = v.stops[v.to]; this.dock(v, v.to); } }
-      else if (left - d < 0.5) { if (v.st === 'in') this.dock(v, v.name === 'plane' ? 'gate' : v.name === 'ferry' ? 'pier' : 'rail'); else { v.st = 'away'; v.back = t + v.away; } }
+      else if (left - d < 0.5) { if (hop && v.st === 'in') { v.s = 0; v.vel = 0; } else if (v.st === 'in') this.dock(v, v.name === 'plane' ? 'gate' : v.name === 'ferry' ? 'pier' : 'rail'); else { v.st = 'away'; v.rush = false; v.back = t + v.away; } }
       if (v.name === 'ferry') { const want = headOf(at(v.ln, v.s), v.st === 'in'), a = v.ang ?? want, df = Math.atan2(Math.sin(want - a), Math.cos(want - a)); v.ang = a + clamp(df, -0.13, 0.13); }
     }
     for (const p of this.people) this.walk(p);
     this.people = this.people.filter((p) => !p.gone);
   }
-  enter(v) { this.fill(v); v.st = 'in'; v.vel = v.top; if (v.name === 'plane') { v.ln = this.land; v.s = 0; } else if (v.name === 'ferry') v.ang = null; }
-  dock(v, node) { v.st = 'dock'; v.at = node; v.vel = 0; v.dock = this.t; v.next = this.t + 0.4; }
+  enter(v) { this.fill(v); v.st = 'in'; v.vel = v.top; if (v.name === 'plane') { v.ln = this.land; v.s = 0; } else if (v.name === 'ferry') v.ang = null; else if (v.name === 'evtol') { v.ang = null; v.lift = 1; } }
+  dock(v, node) { v.st = 'dock'; v.at = node; v.vel = 0; v.rush = false; v.dock = this.t; v.next = this.t + 0.4; }
   exchange(v) {
     const t = this.t, off = v.seats.findIndex((p) => p && (v.name === 'loop' ? p.plan[0] === '>' + v.at : !p.fresh));
     if (t < v.next) return;
@@ -168,19 +180,48 @@ export class Town {
     // Everything holds for their connections, but not forever.
     const aboard = v.seats.filter(Boolean).length;
     if (v.name === 'loop' ? aboard < 5 && t - v.dock < 7 : aboard < v.seats.length * (v.name === 'shuttle' ? 0.4 : 0.7) && t - v.dock < 24) return;
+    this.depart(v);
+  }
+  depart(v) {
     v.st = 'out'; v.vel = 0;
     if (v.name === 'loop') v.to = ORDER[(ORDER.indexOf(v.at) + 1) % 4];
     if (v.name === 'plane') { v.ln = this.fly; v.s = 0; }
   }
+
+  /** The ride under a point, with a little slack for fingers. */
+  rideAt(x, y) {
+    let best = null, bd = 10;
+    for (const v of Object.values(this.v)) {
+      if (v.st === 'away') continue;
+      let d;
+      if (v.cars) d = Math.min(...this.consist(v).flatMap(([a, b]) => [a, (a + b) / 2, b]).map((s) => (v.name === 'loop' ? this.wrap(s) : s)).filter((s) => s >= 0 && s <= v.ln.L).map((s) => { const q = at(v.ln, s); return Math.hypot(q[0] - x, q[1] - y) - this.small / 2; }));
+      else { const o = this.pose(v); d = Math.hypot(o.x - x, o.y - y) - o.size * 0.45; }
+      if (d < bd) { bd = d; best = v; }
+    }
+    return best;
+  }
+  /** Send a ride off before it is ready. Whoever it leaves behind, or carries past their stop, is furious, and so is the platform it left. One already moving hurries up. */
+  shoo(v) {
+    if (v.st !== 'dock') { v.rush = true; return; }
+    const code = v.name + '@' + v.at, cross = () => this.t + 2.4 + this.rnd() * 1.4;
+    v.seats.forEach((p, j) => {
+      if (p?.hold) { v.seats[j] = null; this.arrive(p.hold); } // one foot in the door
+      else if (p && (v.name === 'loop' ? p.plan[0] === '>' + v.at : !p.fresh)) p.mad = cross();
+    });
+    for (const p of this.people) if (p.spot?.[0] === this.nodes[v.at] || p.plan[0]?.startsWith(code) || (p.mode === 'walk' && p.plan[1]?.startsWith(code))) p.mad = cross();
+    this.depart(v);
+  }
+  /** How far a cross passenger is shaking just now. */
+  shake(p) { return p.mad > this.t ? (Math.round(this.t / DT + p.id) % 2 ? 1 : -1) * Math.min(1, p.mad - this.t) : 0; }
 
   /** Start the next leg of a trip: walk a path, or find a spot to wait. */
   arrive(p, placed) {
     const step = p.plan[0]; if (!step) { p.gone = true; return; }
     if (step.includes('@')) {
       const node = step.split('@')[1].split('>')[0], n = this.nodes[node]; let key, tries = 0;
-      if (n.r) { // the park: settle anywhere on the grass for a while
-        const a = this.rnd() * 6.28, q = Math.sqrt(this.rnd()) * (n.r - 5), to = [n.x + Math.cos(a) * q, n.y + Math.sin(a) * q];
-        Object.assign(p, { mode: 'to', route: [to], pace: 26, until: this.t + 12 + this.rnd() * 22 }); if (placed) { [p.x, p.y] = to; p.mode = 'wait'; } return;
+      if (n.r) { // the pad: wait round its edge, clear of the rotors and of the stop's name
+        const a = (this.k === 'full' ? 0.6 : 2.4) + this.rnd() * (this.k === 'full' ? 5.1 : 4.6), q = n.r + 5 + this.rnd() * (this.k === 'phone' ? 6 : 10), to = [n.x + Math.cos(a) * q, n.y + Math.sin(a) * q];
+        Object.assign(p, { mode: 'to', route: [to], pace: 32 }); if (placed) { [p.x, p.y] = to; p.mode = 'wait'; } return;
       }
       const cols = Math.floor(n.len / 8);
       do { key = Math.floor(this.rnd() * cols) + ':' + Math.floor(this.rnd() * (n.deep + (tries > 14 ? 2 : 0))); } while (n.taken[key] && ++tries < 40);
@@ -197,7 +238,7 @@ export class Town {
   }
   leave(p) { if (p.spot) { delete p.spot[0].taken[p.spot[1]]; p.spot = null; } }
   walk(p) {
-    if (p.mode === 'wait') { if (p.plan[0] === 'stay@park' && this.t > p.until) { p.to = this.choose('about'); p.plan = this.leg('about', p.to); this.arrive(p); } return; }
+    if (p.mode === 'wait') return;
     let go = (p.mode === 'board' ? 46 : p.pace) * DT;
     while (go > 0 && p.route.length) {
       const [x, y] = p.route[0], d = Math.hypot(x - p.x, y - p.y);
@@ -222,7 +263,7 @@ export class Town {
     const a = at(this.runway, 0), b = at(this.runway, this.runway.L);
     ctx.strokeStyle = grey(48); ctx.lineWidth = this.k === 'phone' ? 15 : 20; ctx.lineCap = 'butt'; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
     ctx.lineCap = 'round'; ctx.strokeStyle = grey(30); // platforms and the gate apron
-    for (const n of new Set(Object.values(this.nodes))) { if (n === this.nodes.pier) continue; if (n.r) { ctx.fillStyle = grey(30); ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, 7); ctx.fill(); continue; } ctx.lineWidth = 21; const l = n.len / 2 - 4; ctx.beginPath(); ctx.moveTo(n.x - n.dx * l, n.y - n.dy * l); ctx.lineTo(n.x + n.dx * l, n.y + n.dy * l); ctx.stroke(); }
+    for (const n of new Set(Object.values(this.nodes))) { if (n === this.nodes.pier) continue; if (n.r) { pad(ctx, n.x, n.y, n.r); ctx.strokeStyle = grey(30); continue; } ctx.lineWidth = 21; const l = n.len / 2 - 4; ctx.beginPath(); ctx.moveTo(n.x - n.dx * l, n.y - n.dy * l); ctx.lineTo(n.x + n.dx * l, n.y + n.dy * l); ctx.stroke(); }
     ctx.fillStyle = grey(74); ctx.save(); const w = this.pier.width; this.pier.width = 19; track(ctx, this.pier, 0, this.pier.L); this.pier.width = w; ctx.restore();
     ctx.globalAlpha = 1;
     dashes(ctx, this.runway, 6, this.runway.L, grey(150), () => show, 8, 8, 1.6);
@@ -256,10 +297,15 @@ export class Town {
   }
   aboard(ctx, names) {
     ctx.fillStyle = '#000'; ctx.beginPath();
-    for (const name of names) { const v = this.v[name]; if (!v || v.st === 'away') continue; v.seats.forEach((p, j) => { if (!p || p.hold) return; if (v.name === 'shuttle' && this.consist(v)[(j / 8) | 0][0] < 0) return; const [x, y, r] = this.seatXY(v, j); dot(ctx, x, y, r, j); }); }
+    for (const name of names) { const v = this.v[name]; if (!v || v.st === 'away') continue; v.seats.forEach((p, j) => { if (!p || p.hold) return; if (v.name === 'shuttle' && this.consist(v)[(j / 8) | 0][0] < 0) return; const [x, y, r] = this.seatXY(v, j); dot(ctx, x + this.shake(p) * r * 0.7, y, r, j); }); }
     ctx.fill();
   }
-  sky(ctx, show) { // the plane, over everything
+  sky(ctx, show) { // whatever flies, over everything
+    const e = this.v.evtol;
+    if (e.st !== 'away') {
+      const o = this.pose(e); ctx.globalAlpha = show;
+      evtol(ctx, o.x, o.y, o.a, o.size, rgb(this.tint(e.c, 'about')), e.st === 'dock' ? undefined : this.t * 11); this.aboard(ctx, ['evtol']); ctx.globalAlpha = 1;
+    }
     const v = this.v.plane; if (v.st === 'away') return;
     const o = this.pose(v); ctx.globalAlpha = 1;
     if (v.vel > 90) dashes(ctx, v.ln, 0, v.s - 36, grey(150), (d) => 0.7 * clamp(1 - (v.s - d) / 420), 8, 9, 1.7);
@@ -271,7 +317,11 @@ export class Town {
       const inside = (p.out && this.t - p.out < 0.3) || (p.mode === 'board' && p.route.length === 1 && Math.hypot(p.route[0][0] - p.x, p.route[0][1] - p.y) < (p.v.name === 'plane' ? 3 : 5));
       (by[inside ? '#000' : rgb(this.tint(mixC(STOPS[p.to].hue, [255, 255, 255], 0.25), p.to))] ||= []).push(p);
     }
-    for (const [c, ps] of Object.entries(by)) { ctx.fillStyle = c; ctx.beginPath(); for (const p of ps) { const j = p.mode === 'wait' ? 0.5 : 1.3, k = Math.floor(this.t * (p.mode === 'wait' ? 2 : 12)); dot(ctx, p.x + (hash(p.id + k) - 0.5) * j, p.y + (hash(p.id + k + 9) - 0.5) * j, r, p.id); } ctx.fill(); }
+    for (const [c, ps] of Object.entries(by)) { ctx.fillStyle = c; ctx.beginPath(); for (const p of ps) { const j = p.mode === 'wait' ? 0.5 : 1.3, k = Math.floor(this.t * (p.mode === 'wait' ? 2 : 12)); const s = this.shake(p); dot(ctx, p.x + (hash(p.id + k) - 0.5) * j + s * 2.6, p.y + (hash(p.id + k + 9) - 0.5) * j - Math.abs(s) * hash(p.id + k) * 2, r * (s ? 1.2 : 1), p.id); } ctx.fill(); }
+    // Steam off the crossest of them.
+    ctx.strokeStyle = grey(235); ctx.lineWidth = 1.4; ctx.lineCap = 'round'; ctx.beginPath();
+    for (const p of this.people) { const s = this.shake(p); if (!s || p.id % 4) continue; const x = p.x + s * 1.2, y = p.y - r * 2.4; for (const e of [-1, 0, 1]) { ctx.moveTo(x + e * 2.6, y); ctx.lineTo(x + e * 4.8, y - (e ? 3.4 : 5)); } }
+    ctx.stroke();
     ctx.globalAlpha = 1;
   }
 }
