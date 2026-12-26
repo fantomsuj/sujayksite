@@ -18,6 +18,8 @@ npm run build    # static output in dist/
 | Home page | `src/pages/index.astro` |
 | About page | `src/pages/about.astro` |
 | Now page | `src/pages/now.astro` |
+| Bookshelf on Now: books and covers | `src/data/shelf.ts`, `public/covers/` |
+| Bookshelf from Iris | `src/lib/iris.ts` |
 | Interests page (`/love`) lists | `src/data/interests.ts` |
 | Header, footer, page shell | `src/layouts/Base.astro` |
 | Styles (colors, fonts, grain, animations) | `src/styles/global.css` |
@@ -25,6 +27,13 @@ npm run build    # static output in dist/
 | Home page image | `public/i-think.jpg` |
 
 When you change content, bump `updated` in `src/data/site.ts`.
+
+## Connect the bookshelf to Iris
+
+1. In Iris, put the books you want to show in one filebox and turn on its public link.
+2. In Vercel, add `IRIS_SHELF_TOKEN` with the last part of that link, then redeploy.
+
+The site reads the filebox while it builds, so a change in Iris shows after the next deploy. The page gets titles, authors and highlight counts only. Keep the token out of the code: it opens the whole filebox, passages and book files included.
 
 ## Deploy
 

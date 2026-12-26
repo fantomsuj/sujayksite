@@ -4,8 +4,17 @@ import TitleLine from '../components/TitleLine.astro';
 import { fallbackBook, readwiseFeed } from '../data/reading';
 import { fetchCurrentBook, feedUrl } from '../lib/readwise';
 import listening from '../data/listening.json';
+import Shelf from '../components/Shelf.astro';
+import { elsewhere, inIris } from '../data/shelf';
+import { fetchIrisShelf } from '../lib/iris';
 
 const book = (await fetchCurrentBook()) ?? fallbackBook;
+
+// Books read elsewhere stand to the left, books in Iris to the right.
+const shelf = [...elsewhere, ...((await fetchIrisShelf()) ?? inIris)];
+// The current book faces you when it is on the shelf.
+const current = shelf.findIndex((b) => b.title.toLowerCase() === book.title.toLowerCase());
+const start = current >= 0 ? current : elsewhere.length;
 ---
 <Base title="Now" description="What am I up to now?">
   <h1 class="page-title appear from-top">Now</h1>
@@ -35,6 +44,13 @@ const book = (await fetchCurrentBook()) ?? fallbackBook;
         <span class="reading-author">{book.author}</span>
       </span>
     </a>
+  </section>
+
+  <section>
+    <h2 class="appear">On my shelf</h2>
+    <div class="appear" style="--delay: 0.1s">
+      <Shelf books={shelf} start={start} />
+    </div>
   </section>
 
   {listening.length > 0 && (

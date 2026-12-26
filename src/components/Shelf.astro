@@ -1,0 +1,228 @@
+---
+/**
+ * Cover Flow bookshelf. Like the map, what is at rest is grey and what you are
+ * looking at has colour. Without JavaScript it is a row you can scroll.
+ */
+import { coverFor, type ShelfBook } from '../data/shelf';
+
+interface Props {
+  books: ShelfBook[];
+  /** Which book faces you first. */
+  start: number;
+}
+const { books, start } = Astro.props;
+const first = books[start];
+const marks = (b: ShelfBook) => (b.highlights === undefined ? '' : `${b.highlights} highlight${b.highlights === 1 ? '' : 's'}`);
+---
+<div class="shelf" data-start={start}>
+  <ul class="shelf-stage" tabindex="0" aria-label="Bookshelf">
+    {books.map((b, i) => {
+      const cover = coverFor(b.title);
+      return (
+        <li class:list={['shelf-book', { front: i === start }]} data-title={b.title} data-author={b.author} data-marks={marks(b)}>
+          <div class="shelf-cover" style={`aspect-ratio: ${cover.ratio.toFixed(4)}`}>
+            {Array.from({ length: Math.min(b.highlights ?? 0, 40) }, (_, k, n = Math.min(b.highlights!, 40)) => (
+              <span class="shelf-flag" style={`left: ${(((k + 1) / (n + 1)) * 100).toFixed(2)}%`}></span>
+            ))}
+            {cover.src ? (
+              <img src={cover.src} alt={`${b.title}, ${b.author}`} draggable="false" decoding="async" />
+            ) : (
+              <div class="shelf-blank">
+                <span>{b.title}</span>
+                <small>{b.author}</small>
+              </div>
+            )}
+          </div>
+        </li>
+      );
+    })}
+  </ul>
+  <div class="shelf-line" hidden>
+    <canvas aria-hidden="true"></canvas>
+    <input type="range" min="0" max={books.length - 1} step="any" value={start} aria-label="Move along the shelf" aria-valuetext={first?.title} />
+  </div>
+  <div class="shelf-caption" aria-live="polite" hidden>
+    <span class="shelf-title">{first?.title}</span>
+    <span class="shelf-author">{first?.author}</span>
+    <span class="shelf-marks">{first && marks(first)}</span>
+  </div>
+</div>
+
+<script>
+  import { Shelf } from '../scripts/shelf.js';
+  document.querySelectorAll<HTMLElement>('.shelf').forEach((el) => new Shelf(el));
+</script>
+
+<style>
+  .shelf {
+    --cover-h: 330px;
+  }
+
+  .shelf-stage {
+    display: flex;
+    gap: 16px;
+    margin: 0;
+    padding: 24px 0 0;
+    list-style: none;
+    overflow-x: auto;
+    outline-offset: -1px;
+  }
+
+  .shelf-stage:focus-visible {
+    outline: 1px solid var(--bright);
+  }
+
+  .shelf-book {
+    flex: none;
+    height: var(--cover-h);
+  }
+
+  .shelf-cover {
+    position: relative;
+    height: 100%;
+    margin: 0 auto;
+    filter: grayscale(1) brightness(0.72);
+    transition: filter var(--spring-time) var(--spring);
+  }
+
+  .front .shelf-cover {
+    filter: none;
+  }
+
+  .shelf-cover img,
+  .shelf-blank {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 1px solid var(--rule);
+  }
+
+  /* No cover file: the title set the way page titles are. */
+  .shelf-blank {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 18px 16px 14px;
+    border-color: var(--dim);
+    background: #161616;
+  }
+
+  .shelf-blank span {
+    font-family: var(--title-font);
+    font-size: 36px;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    color: var(--bright);
+    overflow-wrap: anywhere;
+  }
+
+  .shelf-blank small {
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  /* One flag per highlight, in the Now stop's blue. */
+  .shelf-flag {
+    position: absolute;
+    bottom: calc(100% - 3px);
+    width: 4px;
+    height: 13px;
+    margin-left: -2px;
+    background: rgb(88 126 184);
+  }
+
+  .flow .shelf-stage {
+    position: relative;
+    display: block;
+    height: calc(var(--cover-h) * 1.04 + 24px);
+    padding: 0;
+    overflow: hidden;
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    isolation: isolate;
+  }
+
+  .flow .shelf-stage:active {
+    cursor: grabbing;
+  }
+
+  .flow .shelf-book {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: calc(var(--cover-h) * 0.662);
+    margin-left: calc(var(--cover-h) * -0.331);
+    transform-origin: 50% 100%;
+    cursor: pointer;
+  }
+
+  .shelf-line {
+    position: relative;
+    height: 44px;
+  }
+
+  .shelf-line canvas {
+    display: block;
+  }
+
+  .shelf-line input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .shelf-line:has(input:focus-visible) {
+    outline: 1px solid var(--bright);
+    outline-offset: 4px;
+  }
+
+  .shelf-caption {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px var(--gap);
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .shelf-line[hidden],
+  .shelf-caption[hidden] {
+    display: none;
+  }
+
+  .shelf-title {
+    color: var(--bright);
+  }
+
+  .shelf-marks {
+    text-align: right;
+  }
+
+  @media (max-width: 809px) {
+    .shelf {
+      --cover-h: 250px;
+    }
+    .shelf-blank span {
+      font-size: 28px;
+    }
+    .shelf-caption {
+      grid-template-columns: 1fr auto;
+      gap: 0 var(--gap);
+    }
+    .shelf-title {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .shelf-cover {
+      transition: none;
+    }
+  }
+</style>
