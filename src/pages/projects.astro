@@ -11,7 +11,7 @@ const groups: { title: string; items: Project[] }[] = [
 const host = (url: string) => new URL(url).hostname.replace(/^www\./, '');
 ---
 <Base title="Projects" description="Things Sujay Kolpuru has built and is building.">
-  <h1 class="page-title appear from-top">Projects</h1>
+  <h1 class="page-title appear">Projects</h1>
   <TitleLine ride="train" />
   <p class="intro appear" style="--delay: 0.1s">
     Things I’ve built or am building, mostly tools for reading and thinking.
@@ -87,7 +87,7 @@ const host = (url: string) => new URL(url).hostname.replace(/^www\./, '');
   .fold {
     position: relative;
     display: inline-block;
-    transition: transform var(--spring-time) var(--spring);
+    transition: transform var(--move);
   }
 
   .fold::before {
@@ -100,9 +100,9 @@ const host = (url: string) => new URL(url).hostname.replace(/^www\./, '');
     background: var(--bright);
     transform: rotate(-90deg);
     transition:
-      transform var(--spring-time) var(--spring),
-      left var(--spring-time) var(--spring),
-      width var(--spring-time) var(--spring);
+      transform var(--move),
+      left var(--move),
+      width var(--move);
   }
 
   .fold:hover,

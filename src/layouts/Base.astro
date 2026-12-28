@@ -41,7 +41,7 @@ const updated = `${m}/${d}/${y}`;
     <div class="grain" aria-hidden="true"></div>
     <slot name="backdrop" />
     <div class="page">
-      <header class="site-header appear from-top" style="--delay: 0.1s">
+      <header class="site-header appear">
         <nav aria-label="Main">
           {nav.map((item) => (
             <a href={item.href} aria-current={path === item.href ? 'page' : undefined}>
@@ -87,13 +87,16 @@ const updated = `${m}/${d}/${y}`;
           els.forEach((el) => el.classList.add('in'));
           return;
         }
+        let first = true;
         const io = new IntersectionObserver((entries) => {
           for (const e of entries) {
             if (e.isIntersecting) {
+              if (!first) e.target.classList.add('late');
               e.target.classList.add('in');
               io.unobserve(e.target);
             }
           }
+          first = false;
         });
         els.forEach((el) => io.observe(el));
       })();
