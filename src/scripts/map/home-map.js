@@ -25,9 +25,10 @@ export class HomeMap {
     const o = this.body.getBoundingClientRect(), hb = this.h1.getBoundingClientRect();
     const W = this.body.clientWidth, H = this.body.offsetHeight, h = { x: hb.left - o.left, y: hb.top - o.top }, z = parseFloat(getComputedStyle(this.h1).fontSize) / 600;
     const tag = box(document.querySelector('.tagline')), sk = box(document.querySelector('.sketch')), foot = box(document.querySelector('.site-footer'));
-    const kind = W < 810 ? 'phone' : W < 1480 ? 'half' : 'full';
+    // Media queries, not W: they count the scrollbar, and so match the breakpoints in global.css.
+    const wide = (px) => matchMedia(`(min-width: ${px}px)`).matches, kind = !wide(810) ? 'phone' : !wide(2200) ? 'half' : 'full';
     const tw = kind === 'phone' ? 4 : kind === 'half' ? 6 : 8, gap = tw * 2, low = h.y + 505 * z + tw; // bundle under the wordmark
-    const st = kind === 'half' ? { x: W * 0.5 + 20, y: 0, w: W * 0.5 - 20, h: Math.min(H, Math.max(innerHeight, 700)) }
+    const st = kind === 'half' ? { x: W * 0.5 + 20, y: 0, w: W * 0.5 - 20, h: Math.min(H, Math.max(innerHeight, 600)) }
       : kind === 'full' ? { x: sk.r + 40, y: tag.b + 20, w: W - sk.r - 40, h: foot.b - tag.b - 20 }
       : { x: 0, y: sk.b + 16, w: W, h: Math.max(120, foot.y - sk.b - 32) };
     const P = (u, v) => `${st.x + u * st.w},${st.y + v * st.h}`, X = (x, y) => `${h.x + x * z},${h.y + y * z}`;
@@ -41,10 +42,12 @@ export class HomeMap {
       const turn = `C${sx},${y} ${sx},${y} ${sx + Math.max(12, y - h.y - 489 * z)},${y}`;
       return turn + (kind === 'phone' ? `L${W + 200},${y}` : kind === 'half' ? `L${st.x},${y}` + tail : `L${mx - r - i * gap},${y}Q${mx - i * gap},${y} ${mx - i * gap},${y + r}` + tail);
     };
+    // The two that turn down need room below the bundle to do it, which a short screen's fractions don't leave.
+    const drop = (i, v, px) => Math.max(v, (low + i * gap + px - st.y) / st.h);
     const T = kind === 'half' ? {
       S: '',
-      K: `C${P(0.2, (low + 3 * gap - st.y) / st.h)} ${P(0.2, 0.5)} ${P(0.2, 0.68)}S${P(0.1, 0.9)} ${P(0.12, 1.15)}`,
-      L: `C${P(0.16, (low + 4 * gap - st.y) / st.h)} ${P(0.13, 0.46)} ${P(0.13, 0.66)}S${P(0.02, 0.9)} ${P(0.05, 1.15)}`,
+      K: `C${P(0.2, (low + 3 * gap - st.y) / st.h)} ${P(0.2, drop(3, 0.5, 40))} ${P(0.2, drop(3, 0.68, 110))}S${P(0.1, 0.9)} ${P(0.12, 1.15)}`,
+      L: `C${P(0.16, (low + 4 * gap - st.y) / st.h)} ${P(0.13, drop(4, 0.46, 40))} ${P(0.13, drop(4, 0.66, 110))}S${P(0.02, 0.9)} ${P(0.05, 1.15)}`,
     } : { S: '', A: '', Y: '', K: '', L: '' };
     if (kind === 'half') {
       // The first three turn up out of town side by side; the last two turn down.

@@ -1,8 +1,9 @@
 /* Theme matched to the original Framer site (dynamic-cogwheel-029448.framer.app):
    black page, 0.15-opacity grain over everything with a dark corner gradient,
-   Big Shoulders titles, JetBrains Mono text at 18/14/12px with 2em line height,
-   48/36/24px page padding at the 1480/810 breakpoints, and spring-like
-   fade-and-slide entrances. */
+   Big Shoulders titles, JetBrains Mono text with 2em line height, and
+   spring-like fade-and-slide entrances. Sizes scale smoothly across laptop
+   widths, from about 1024px up to the original's desktop sizes at about
+   1760px; phones (under 810px) have their own. */
 :root {
   --bg: #000;
   --text: #b3b3b3;
@@ -12,11 +13,11 @@
   --title-font: 'Big Shoulders', 'Arial Narrow', sans-serif;
   --heading-font: 'Big Shoulders Display', 'Big Shoulders', 'Arial Narrow', sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
-  --pad: 48px;
-  --gap: 48px;
-  --body: 18px;
-  --title: 96px;
-  --list: 28px;
+  --pad: clamp(36px, 18px + 1.72vw, 48px);
+  --gap: var(--pad);
+  --body: clamp(14px, 10px + 0.46vw, 18px);
+  --title: clamp(72px, 37px + 3.4vw, 96px);
+  --list: clamp(24px, 18px + 0.57vw, 28px);
   /* Framer's spring (stiffness 200, damping 30, mass 1), sampled for CSS. */
   --spring: linear(0, 0.0872, 0.2534, 0.4226, 0.5676, 0.6826, 0.7701, 0.8349, 0.8821, 0.9161,
     0.9405, 0.9579, 0.9702, 0.979, 0.9852, 0.9895, 0.9926, 0.9948, 0.9963, 0.9974, 1);
@@ -24,11 +25,8 @@
   color-scheme: dark;
 }
 
-@media (max-width: 1479px) {
-  :root { --pad: 36px; --gap: 36px; --body: 14px; --title: 72px; --list: 24px; }
-}
 @media (max-width: 809px) {
-  :root { --pad: 24px; --gap: 24px; --body: 12px; --title: 60px; --list: 16px; }
+  :root { --pad: 24px; --body: 12px; --title: 60px; --list: 16px; }
 }
 
 *,
@@ -421,9 +419,10 @@ h2.bold {
 /* Leaves room under the wordmark for the bundle of tracks. */
 .tagline {
   margin: calc(var(--gap) + 46px) 0 0;
+  text-wrap: pretty;
 }
 
-@media (min-width: 1480px) {
+@media (min-width: 2200px) {
   .tagline {
     margin-top: calc(var(--gap) + 58px);
   }
@@ -463,8 +462,10 @@ h2.bold {
   border: 1px solid var(--rule);
 }
 
-/* On mid-size screens the original home page lives in the left half. */
-@media (min-width: 810px) and (max-width: 1479px) {
+/* On laptops the home page lives in the left half, with the map beside it, so
+   the wordmark, tagline and map all show without scrolling. Big monitors get
+   the full-width wordmark. home-map.js switches at the same widths. */
+@media (min-width: 810px) and (max-width: 2199px) {
   body.home .page {
     width: 50%;
   }
@@ -575,7 +576,7 @@ body.home .site-footer div:last-child {
   align-items: flex-start;
 }
 
-@media (max-width: 1479px) {
+@media (max-width: 1023px) {
   .site-footer {
     flex-direction: column;
     align-items: flex-start;
