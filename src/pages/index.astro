@@ -46,6 +46,13 @@ const stops = nav.filter((item) => item.href !== '/');
   const h1 = document.querySelector<HTMLElement>('.wordmark')!;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  const page = document.documentElement.classList;
+  let t = page.contains('landing') ? 0 : ARRIVE + 1;
+
+  // Anyone in a hurry can skip the landing by scrolling, clicking or pressing a key, even before the font is in.
+  const skip = () => (t = Math.max(t, ARRIVE + 0.1));
+  for (const type of ['wheel', 'touchmove', 'pointerdown', 'keydown']) addEventListener(type, skip, { passive: true, once: true });
+
   // The map traces the wordmark's own glyphs, so it needs the font first.
   document.fonts.load('400 40px "Big Shoulders"').then(() => {
     const map = new HomeMap(canvas, document.body, h1);
@@ -54,8 +61,6 @@ const stops = nav.filter((item) => item.href !== '/');
       addEventListener('resize', () => map.frame(9, true));
     } else {
       // The map's own clock: it stops while paused or in a hidden tab.
-      const page = document.documentElement.classList;
-      let t = page.contains('landing') ? 0 : ARRIVE + 1;
       let last = performance.now();
       let paused = false;
 
@@ -90,10 +95,6 @@ const stops = nav.filter((item) => item.href !== '/');
         requestAnimationFrame(loop);
       };
       loop();
-
-      // Anyone in a hurry can skip the landing by scrolling, clicking or pressing a key.
-      const skip = () => (t = Math.max(t, ARRIVE + 0.1));
-      for (const type of ['wheel', 'touchmove', 'pointerdown', 'keydown']) addEventListener(type, skip, { passive: true, once: true });
 
       // Hovering or tapping a letter sends its train off.
       const poke = (e: PointerEvent) => {

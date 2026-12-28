@@ -127,14 +127,13 @@ export class HomeMap {
   /** The dash from the letters into town. They scurry in little hops, and turn the colour of wherever they are going next. */
   dash(ctx, T) {
     const r = this.kind === 'phone' ? 2.3 : 2.5;
-    this.runners = this.runners.filter((o) => {
-      if (T >= o.t1) { o.p.mode = 'wait'; return false; }
-      if (T < o.t0) return true;
+    for (const o of this.runners) {
+      if (T < o.t0) continue;
       const e = ramp(T, o.t0, o.t1); let go = o.len * (e * e * (3 - 2 * e) * 0.5 + e * 0.5), i = 0;
       while (i < o.lens.length - 1 && go > o.lens[i]) go -= o.lens[i++];
       const [a, b] = [o.path[i], o.path[i + 1]], u = clamp(go / (o.lens[i] || 1)), hop = [0, 2.6, 3.4, 1.2][(Math.round(T * 12) + o.p.id) % 4];
-      ctx.fillStyle = rgb(mixC(o.c, hueOf(o.p), ramp(e, 0.3, 0.9))); ctx.beginPath(); dot(ctx, mix(a[0], b[0], u), mix(a[1], b[1], u) - hop, r, o.p.id); ctx.fill(); return true;
-    });
+      ctx.fillStyle = rgb(mixC(o.c, hueOf(o.p), ramp(e, 0.3, 0.9))); ctx.beginPath(); dot(ctx, mix(a[0], b[0], u), mix(a[1], b[1], u) - hop, r, o.p.id); ctx.fill();
+    }
   }
 
   /** Cars of a letter's train. Off its letter it shrinks to the scale of the town. */
@@ -156,6 +155,8 @@ export class HomeMap {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
     const grow = still ? 1 : out(ramp(T, 0.1, 1.5)), laid = still ? 1 : out(ramp(T, 1, 2.5)), show = still ? 1 : ramp(T, 1.5, 2.3);
 
+    // Runners who have reached their stop join the crowd there.
+    this.runners = this.runners.filter((o) => still || T >= o.t1 ? ((o.p.mode = 'wait'), false) : true);
     const town = this.town, clock = still ? 6 : Math.max(0, T - 1.5); while (town.t < clock - 0.01) { if (clock - town.t > 30 && !still) town.t = clock - 1; town.step(); }
     // Water: little pen strokes that shift every half second.
     ctx.lineCap = 'round'; ctx.lineWidth = 1.5;
@@ -212,7 +213,7 @@ export class HomeMap {
     ctx.globalAlpha = 1;
 
     if (show) town.crowd(ctx, show);
-    if (this.runners.length) this.dash(ctx, still ? 99 : T);
+    this.dash(ctx, T);
     if (show) town.sky(ctx, show);
   }
 }
