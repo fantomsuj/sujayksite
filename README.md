@@ -14,7 +14,7 @@ npm run build    # static output in dist/
 
 | What | File |
 | --- | --- |
-| Name, email, LinkedIn, "Updated" date | `src/data/site.ts` |
+| Name, email, GitHub, LinkedIn, "Updated" date | `src/data/site.ts` |
 | Home page | `src/pages/index.astro` |
 | About page | `src/pages/about.astro` |
 | Now page | `src/pages/now.astro` |

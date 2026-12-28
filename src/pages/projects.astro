@@ -2,10 +2,11 @@
 import Base from '../layouts/Base.astro';
 import TitleLine from '../components/TitleLine.astro';
 import Favicon from '../components/Favicon.astro';
-import { building, earlier, type Project } from '../data/projects';
+import { building, work, earlier, type Project } from '../data/projects';
 
 const groups: { title: string; items: Project[] }[] = [
   { title: 'Building', items: building },
+  { title: 'Work', items: work },
   { title: 'Earlier', items: earlier },
 ];
 const host = (url: string) => new URL(url).hostname.replace(/^www\./, '');
@@ -26,11 +27,14 @@ const host = (url: string) => new URL(url).hostname.replace(/^www\./, '');
             <span class="project-name">
               {p.url ? <a class="fold" href={p.url}><Favicon url={p.url} icon={p.icon} />{p.name}</a> : <span><Favicon icon={p.icon} />{p.name}</span>}
             </span>
-            <span class="project-summary">{p.summary}</span>
+            <span class="project-summary">
+              {p.photo && <img class="project-photo" {...p.photo} loading="lazy" />}
+              {p.summary}
+            </span>
             <span class="project-meta">
               {p.kind}
-              {[p.url, ...(p.also ?? [])].filter(Boolean).map((u) => (
-                <> · <a href={u}>{host(u!)} ↗</a></>
+              {[...(p.url ? [{ url: p.url, label: undefined }] : []), ...(p.also ?? [])].map((l) => (
+                <> · <a href={l.url}>{l.label ?? host(l.url)} ↗</a></>
               ))}
             </span>
           </li>
@@ -60,6 +64,15 @@ const host = (url: string) => new URL(url).hostname.replace(/^www\./, '');
     font-size: var(--list);
     line-height: 1.2;
     color: var(--bright);
+  }
+
+  .project-photo {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin-bottom: 16px;
+    border: 1px solid var(--rule);
+    filter: grayscale(0.2);
   }
 
   .project-meta {
@@ -120,6 +133,9 @@ const host = (url: string) => new URL(url).hostname.replace(/^www\./, '');
     }
     .project-meta {
       text-align: left;
+    }
+    .project-photo {
+      margin: 8px 0;
     }
   }
 </style>
