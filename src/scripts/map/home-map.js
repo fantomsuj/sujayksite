@@ -11,19 +11,20 @@ const LETTERS = [
   ['Y', 'purple', [883, 9], 'L933,280Q942,320 955,345L955,489'], ['Y', 'magenta', [1029, 9], 'L977,290'],
   ['K', 'orange', [1104, 9], 'L1104,489'], ['K', 'leaf', [1245, 9], 'L1176,215Q1168,240 1178,262L1253,489'],
 ];
-/* The landing, in seconds. The name is drawn as track, its trains pull in from left to right, and as each one
-   stops its passengers get out and run into town, taking the colour with them. */
-const BEAT = 0.17; // between one letter and the next
-const RUN_IN = 0.75; // how long a letter's train takes to pull in
+/* The landing, in seconds, one thing at a time. The name is drawn as track and its trains pull in from left to right.
+   Only when the last has stopped does the town appear, and a few passengers cross from the letters into it. */
+const BEAT = 0.4; // between one letter and the next
+const RUN_IN = 1; // how long a letter's train takes to pull in
 const NTH = { S: 0, U: 1, J: 2, A: 3, Y: 4, K: 5 };
-const stops = (k) => 0.4 + BEAT * NTH[k] + RUN_IN;
+const stops = (k) => 0.5 + BEAT * NTH[k] + RUN_IN;
+const TOWN = stops('K') + 0.5; // the town starts to appear
 /** Everyone is in town and the page is itself; and the time between letters leaving on their own. */
-export const ARRIVE = 3.4;
+export const ARRIVE = 6.6;
 const EVERY = 14;
 const hueOf = (p) => mixC(STOPS[p.to].hue, [255, 255, 255], 0.25);
 
 export class HomeMap {
-  constructor(cv, body, h1) { this.cv = cv; this.body = body; this.h1 = h1; this.stops = [...document.querySelectorAll('.stop')]; this.focus = null; this.gone = {}; this.auto = 9; this.n = 0; this.order = ['K', 'S', 'J', 'U', 'Y', 'A']; }
+  constructor(cv, body, h1) { this.cv = cv; this.body = body; this.h1 = h1; this.stops = [...document.querySelectorAll('.stop')]; this.focus = null; this.gone = {}; this.auto = ARRIVE + 6; this.n = 0; this.order = ['K', 'S', 'J', 'U', 'Y', 'A']; }
 
   /** Lay the map out around the real page: lines leave the wordmark and run into whatever space is empty. */
   layout() {
@@ -88,13 +89,13 @@ export class HomeMap {
     const small = kind === 'phone' ? 14 : kind === 'half' ? 17 : 19;
     this.small = small; this.town = new Town(P, kind, tw, small); this.coast = this.town.coast; this.town.focus = this.focus;
     this.stops.forEach((el) => { const [x, y, side] = this.town.labels[el.dataset.stop]; Object.assign(el.style, { left: `${x}px`, top: `${y}px`, transform: `translate(${{ left: '0', center: '-50%', right: '-100%' }[side]}, -50%)` }); });
-    // Everyone waiting in town at the start came in on the letters.
-    this.runners = this.town.people.filter((p) => p.mode === 'wait').map((p, n) => {
+    // Some of the people waiting in town at the start came in on the letters.
+    this.runners = this.town.people.filter((p) => p.mode === 'wait' && p.id % 2).map((p, n) => {
       const L = this.letters[n % 9], q = at(L.line, mix(L.line.L0, L.line.L1, 0.1 + 0.8 * hash(n * 3.1))), y = low + hash(n * 1.9) * gap * 4, to = [p.x, p.y];
       const way = kind === 'half' ? [[st.x - 10, y]] : kind === 'full' ? [[mx - gap * 2 * hash(n), y], [mx - gap * 2 * hash(n), Math.max(y, Math.min(to[1], st.y + st.h * 0.1))]] : [[W + 20, y], [W + 20, to[1]]];
       const path = [[q[0], q[1]], [q[0] + (y - q[1]) * 0.12, y], ...way, to], lens = path.slice(1).map((b, i) => Math.hypot(b[0] - path[i][0], b[1] - path[i][1])), len = lens.reduce((a, b) => a + b, 0);
-      p.mode = 'run'; const t0 = stops(L.k) + 0.1 + hash(n * 5.7) * 0.4;
-      return { p, path, lens, len, c: L.line.color, t0, t1: Math.min(ARRIVE, t0 + clamp(len / 620, 0.8, 1.7)) };
+      p.mode = 'run'; const t0 = TOWN + 0.2 + hash(n * 5.7) * 0.7;
+      return { p, path, lens, len, c: L.line.color, t0, t1: Math.min(ARRIVE, t0 + clamp(len / 420, 1.2, 2)) };
     });
     // Waves fill the water side of the coast, thinning out from the shore.
     this.waves = [];
@@ -153,11 +154,11 @@ export class HomeMap {
     const T = tick(t); if (T === this.last) return; this.last = T;
     const { W, H, z, tw, kind, small } = this, dpr = sizeCanvas(this.cv, W, H), ctx = this.cv.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-    const grow = still ? 1 : out(ramp(T, 0.1, 1.5)), laid = still ? 1 : out(ramp(T, 1, 2.5)), show = still ? 1 : ramp(T, 1.5, 2.3);
+    const grow = still ? 1 : out(ramp(T, 0.1, 2)), laid = still ? 1 : out(ramp(T, TOWN, TOWN + 1.4)), show = still ? 1 : ramp(T, TOWN + 0.2, TOWN + 1.2);
 
     // Runners who have reached their stop join the crowd there.
     this.runners = this.runners.filter((o) => still || T >= o.t1 ? ((o.p.mode = 'wait'), false) : true);
-    const town = this.town, clock = still ? 6 : Math.max(0, T - 1.5); while (town.t < clock - 0.01) { if (clock - town.t > 30 && !still) town.t = clock - 1; town.step(); }
+    const town = this.town, clock = still ? 6 : Math.max(0, T - TOWN - 0.6); while (town.t < clock - 0.01) { if (clock - town.t > 30 && !still) town.t = clock - 1; town.step(); }
     // Water: little pen strokes that shift every half second.
     ctx.lineCap = 'round'; ctx.lineWidth = 1.5;
     this.waves.forEach(([x, y, i, near]) => {
@@ -169,9 +170,9 @@ export class HomeMap {
     const all = this.letters.map((L) => {
       const e = this.gone[L.k] === undefined ? 99 : Math.max(0, T - this.gone[L.k]), far = L.line.L - L.line.L0 + 40, back = L.line.L0 * 0.9 + L.run;
       let off = 0, heat = 0;
-      if (T < ARRIVE && !still) { // in fast, a touch too far, and back against the buffers
+      if (T < ARRIVE && !still) { // easing gently to a stop
         const end = stops(L.k), u = ramp(T, end - RUN_IN, end) - 1;
-        off = -Math.min(back, 900) * -(2 * u ** 3 + u * u) * (u < 0 ? 1 : 0); heat = 1 - ramp(T, end + 0.12, end + 0.55);
+        off = -Math.min(back, 900) * u * u; heat = 1 - ramp(T, end + 0.2, end + 1);
       }
       else if (e < 2.4) { off = (e / 2.4) ** 2.2 * Math.min(far, 2200); heat = ramp(e, 0, 0.25); }
       else if (e < 4.2) { off = -Math.min(back, 1100) * (1 - out(ramp(e, 2.4, 4.2))); heat = 1; }

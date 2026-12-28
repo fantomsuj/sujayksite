@@ -620,15 +620,15 @@ body.home .site-footer div:last-child {
 
 /* First landing: the name comes first, then the words, then the picture. */
 .landing .tagline {
-  --delay: 1.3s;
+  --delay: 3.2s;
 }
 
 .landing .sketch {
-  --delay: 1.8s;
+  --delay: 3.6s;
 }
 
 .landing .home .site-footer {
-  --delay: 2.2s !important;
+  --delay: 4s !important;
 }
 
 @keyframes ink-in {

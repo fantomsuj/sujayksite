@@ -68,14 +68,14 @@ export class Town {
 
     const cars = phone ? 3 : 4, seats = (n) => Array(n).fill(null);
     this.v = {
-      plane: { ln: this.land, s: this.land.L - 300, st: 'in', at: null, seats: seats(8), top: 230, acc: 95, away: 5 },
-      ferry: { ln: this.ferry, s: 70, st: 'in', at: null, seats: seats(12), top: 44, acc: 22, away: 3.5, ang: null },
-      evtol: { ln: this.evtol, s: 110, st: 'in', at: null, seats: seats(6), top: 120, acc: 60, away: 4, ang: null, lift: 1 },
+      plane: { ln: this.land, s: this.land.L, st: 'dock', at: 'gate', seats: seats(8), top: 230, acc: 95, away: 5 },
+      ferry: { ln: this.ferry, s: 0, st: 'dock', at: 'pier', seats: seats(12), top: 44, acc: 22, away: 3.5, ang: null },
+      evtol: { ln: this.evtol, s: 0, st: 'dock', at: 'pad', seats: seats(6), top: 120, acc: 60, away: 4, ang: -0.5, lift: 0 },
       shuttle: { ln: this.shuttle, s: this.shuttle.L * 0.3, st: 'in', at: null, cars: 3, seats: seats(3 * CAP), top: 130, acc: 70, away: 4 },
       loop: { ln: o, cars, seats: seats(cars * CAP), top: phone ? 80 : 105, acc: 60, st: 'dock', at: 's', stops: Object.fromEntries(ORDER.map((s) => [s, mid[s] + train(cars) / 2])) },
     };
     this.v.loop.s = this.v.loop.stops.s;
-    for (const [name, v] of Object.entries(this.v)) { v.name = name; v.c = PAGE[name] ? STOPS[PAGE[name]].hue : REST; v.vel = v.st === 'in' ? v.top : 0; v.dock = 0; v.next = 0; this.fill(v); }
+    for (const [name, v] of Object.entries(this.v)) { v.name = name; v.c = PAGE[name] ? STOPS[PAGE[name]].hue : REST; v.vel = 0; v.dock = 0; v.next = 0; this.fill(v); }
     // Some people are already mid-journey when the page opens.
     for (const page of PAGES) for (let j = 0; j < (phone ? 7 : 10); j++) {
       const start = PAGES[(PAGES.indexOf(page) + 1 + (j % 3)) % 4], p = { id: this.n++, to: page, plan: j < 5 ? this.leg(start, page) : this.leg(start, page).slice(page === 'projects' ? -1 : -1) };
