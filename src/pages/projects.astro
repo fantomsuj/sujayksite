@@ -62,9 +62,20 @@ const host = (url: string) => new URL(url).hostname.replace(/^www\./, '');
     color: var(--bright);
   }
 
+  /* A name that wraps lines up after its icon, not under it. */
+  .project-name > * {
+    display: inline-block;
+    padding-left: 1.4em;
+    text-indent: -1.4em;
+  }
+
   .project-meta {
     color: var(--dim);
     text-align: right;
+  }
+
+  .project-meta a {
+    white-space: nowrap;
   }
 
   /* Same hover fold-out as the Interests lists (.list a in global.css):
