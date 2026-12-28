@@ -1,4 +1,9 @@
-// "Reading now" on the Now page comes from Jay's Readwise Books shelf.
+// "Lately highlighting" on the Now page lists the sources Jay highlighted or
+// commented on in Iris, across every notefile. Turn on the feed in Iris
+// (Account > Public reading feed) and paste the token from its address here.
+// The feed shows titles and links only, never highlights or notes.
+export const irisFeedToken = '';
+
 // Mark a book "Currently reading" in Readwise Books and the site picks it up:
 // at build time on Vercel, and live in the visitor's browser after that.
 //
@@ -20,10 +25,10 @@ export type Book = {
 
 // Shown when the feed can't be reached at build time.
 export const fallbackBook: Book = {
-  title: 'Apple in China',
-  author: 'Patrick McGee',
-  url: 'https://readwise.io/books/9781668053393/',
+  title: 'The Wisdom of Insecurity',
+  author: 'Alan Watts',
+  url: 'https://readwise.io/books/9780307741202/',
   cover:
-    'https://bookwise.com/product/cover/577209405785342353/apple-in-china-the-capture-of-the-worlds-greatest-company-p-mcgee-and-patrick-mcgee?w=320',
-  startedAt: '2026-12-17T16:35:00Z',
+    'https://bookwise.com/product/cover/576523309169297938/wisdom-of-insecurity-a-message-for-an-age-of-anxiety-alan-watts?w=320',
+  startedAt: '2026-12-25T17:11:00Z',
 };

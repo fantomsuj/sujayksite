@@ -26,16 +26,19 @@ export function pickCurrent(results: FeedBook[]): Book | null {
   };
 }
 
-export async function fetchCurrentBook(): Promise<Book | null> {
+export function toBooks(results: FeedBook[]): Book[] {
+  return (results ?? []).map((b) => pickCurrent([b])!).filter(Boolean);
+}
+
+export async function fetchShelf(): Promise<FeedBook[]> {
   try {
     const res = await fetch(feedUrl, {
       headers: { 'Books-Public-Token': readwiseFeed.publicToken },
       signal: AbortSignal.timeout(8000),
     });
-    if (!res.ok) return null;
-    const data = await res.json();
-    return pickCurrent(data.results);
+    if (!res.ok) return [];
+    return (await res.json()).results ?? [];
   } catch {
-    return null;
+    return [];
   }
 }
