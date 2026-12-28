@@ -17,10 +17,12 @@
   --body: 18px;
   --title: 96px;
   --list: 28px;
-  /* Framer's spring (stiffness 200, damping 30, mass 1), sampled for CSS. */
-  --spring: linear(0, 0.0872, 0.2534, 0.4226, 0.5676, 0.6826, 0.7701, 0.8349, 0.8821, 0.9161,
-    0.9405, 0.9579, 0.9702, 0.979, 0.9852, 0.9895, 0.9926, 0.9948, 0.9963, 0.9974, 1);
-  --spring-time: 0.7s;
+  /* Everything moves like the map: hand-drawn, twelve frames a second.
+     --move is for things that travel, --blink for a change of colour. */
+  --move: 0.5s linear(0.42 0% 16.67%, 0.7 16.67% 33.33%, 0.87 33.33% 50%, 0.95 50% 66.67%, 0.99 66.67% 83.33%, 1 83.33% 100%);
+  --blink: 0.17s steps(2, jump-both);
+  /* The vehicle under a page's title, frame by frame (inOut in ink.js). */
+  --ride: linear(0.000686 0% 5.556%, 0.00549 5.556% 11.11%, 0.0185 11.11% 16.67%, 0.0439 16.67% 22.22%, 0.0857 22.22% 27.78%, 0.148 27.78% 33.33%, 0.235 33.33% 38.89%, 0.351 38.89% 44.44%, 0.5 44.44% 50%, 0.649 50% 55.56%, 0.765 55.56% 61.11%, 0.852 61.11% 66.67%, 0.914 66.67% 72.22%, 0.956 72.22% 77.78%, 0.981 77.78% 83.33%, 0.995 83.33% 88.89%, 0.999 88.89% 94.44%, 1 94.44% 100%);
   color-scheme: dark;
 }
 
@@ -91,7 +93,7 @@ main {
 a {
   color: inherit;
   text-decoration: none;
-  transition: color 0.2s;
+  transition: color var(--blink);
 }
 
 a:hover {
@@ -203,7 +205,7 @@ h2.bold {
 .list a {
   position: relative;
   display: inline-block;
-  transition: transform var(--spring-time) var(--spring);
+  transition: transform var(--move);
 }
 
 .list a::before {
@@ -216,9 +218,9 @@ h2.bold {
   background: var(--bright);
   transform: rotate(-90deg);
   transition:
-    transform var(--spring-time) var(--spring),
-    left var(--spring-time) var(--spring),
-    width var(--spring-time) var(--spring);
+    transform var(--move),
+    left var(--move),
+    width var(--move);
 }
 
 .list a:hover,
@@ -325,7 +327,7 @@ h2.bold {
    letters. The text stays in the page for layout and screen readers,
    and shows on its own if the map hasn't started after three seconds. */
 .js .wordmark:not(.mapped) {
-  animation: wordmark-fallback 0.3s 3s both;
+  animation: wordmark-fallback 0.33s steps(4) 3s both;
 }
 
 .wordmark.mapped {
@@ -360,7 +362,7 @@ h2.bold {
   color: inherit;
   font: inherit;
   cursor: pointer;
-  transition: color 0.2s;
+  transition: color var(--blink);
 }
 
 .map-pause:hover {
@@ -384,8 +386,8 @@ h2.bold {
   white-space: nowrap;
   opacity: 0;
   transition:
-    opacity 0.8s 1.4s,
-    color 0.2s;
+    opacity 0.5s steps(6) 1.4s,
+    color var(--blink);
 }
 
 .map-ready .stop {
@@ -494,8 +496,8 @@ h2.bold {
   filter: grayscale(1);
   opacity: 0.7;
   transition:
-    filter var(--spring-time) var(--spring),
-    opacity var(--spring-time) var(--spring);
+    filter var(--move),
+    opacity var(--move);
 }
 
 a:hover .favicon,
@@ -527,8 +529,8 @@ a:focus-visible .favicon {
 .copy-email > span {
   grid-area: 1 / 1;
   transition:
-    opacity 0.3s,
-    transform var(--spring-time) var(--spring);
+    opacity var(--blink),
+    transform var(--move);
 }
 
 .copy-email-note {
@@ -585,16 +587,11 @@ body.home .site-footer div:last-child {
   }
 }
 
-/* Entrance animation: fade + 48px slide on Framer's spring. Like the
-   original, each block plays when it scrolls into view (blocks already on
-   screen play at load), once. Without JavaScript everything just shows. */
+/* Entrances. Under a title line, whatever is on screen at load is uncovered
+   by the vehicle as it crosses. Everything else, and anything scrolled to
+   later, inks in on the spot. Without JavaScript it all just shows. */
 .appear {
-  animation: appear-up var(--spring-time) var(--spring) both;
-  animation-delay: var(--delay, 0s);
-}
-
-.appear.from-top {
-  animation-name: appear-down;
+  animation: ink-in 0.33s steps(4, jump-start) var(--delay, 0s) both;
 }
 
 .js .appear:not(.in) {
@@ -602,17 +599,35 @@ body.home .site-footer div:last-child {
   opacity: 0;
 }
 
-@keyframes appear-up {
+/* Same start and length as the crossing in src/scripts/map/title-line.js,
+   which takes its clock from this animation. */
+.js .title-line ~ *:not(.late) {
+  animation: wake 1.44s var(--ride) 0.22s backwards;
+}
+
+.js .title-line[data-ride='evtol'] ~ *:not(.late) {
+  animation-duration: 1.06s;
+  animation-delay: 0.56s;
+}
+
+.js .title-line ~ * .appear.in:not(.late) {
+  animation: none;
+}
+
+@keyframes ink-in {
   from {
     opacity: 0;
-    transform: perspective(1200px) translateY(48px);
   }
 }
 
-@keyframes appear-down {
+@keyframes wake {
   from {
-    opacity: 0;
-    transform: perspective(1200px) translateY(-48px);
+    -webkit-mask: linear-gradient(90deg, #000 40%, transparent 47%) 100% 0 / 220% 100% no-repeat;
+    mask: linear-gradient(90deg, #000 40%, transparent 47%) 100% 0 / 220% 100% no-repeat;
+  }
+  to {
+    -webkit-mask: linear-gradient(90deg, #000 40%, transparent 47%) 0 0 / 220% 100% no-repeat;
+    mask: linear-gradient(90deg, #000 40%, transparent 47%) 0 0 / 220% 100% no-repeat;
   }
 }
 
@@ -621,6 +636,9 @@ body.home .site-footer div:last-child {
   .js .appear:not(.in) {
     animation: none;
     opacity: 1;
+  }
+  .js .title-line ~ *:not(.late) {
+    animation: none;
   }
   .list a,
   .list a::before {
