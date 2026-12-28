@@ -1,10 +1,13 @@
 /* Inner pages: each title gets a line and its own way of getting there. */
 import { TRACK, REST, tick, makeLine, at, trackAround, car, craft, evtol, pad, dashes, dot, headOf, holeOf, trainAt, riders, inOut, out, rgb, grey, mixC, mix, clamp, ramp, sizeCanvas } from './ink.js';
 
+/** The crossing was drawn at 1x and plays a little faster, so nobody waits for the page. */
+export const PACE = 1.6;
+
 export class TitleLine {
   constructor(cv, kind) { this.cv = cv; this.kind = kind; }
   frame(t, still) {
-    const T = still ? 9 : tick(t), W = this.cv.parentElement.clientWidth, H = 56;
+    const T = still ? 9 : tick(t) * PACE, W = this.cv.parentElement.clientWidth, H = 56;
     if (T === this.last && W === this.W) return; this.last = T;
     if (W !== this.W) {
       this.W = W; const m = H / 2; let d = `M0,${m}L${W},${m}`;
@@ -23,7 +26,7 @@ export class TitleLine {
     } else if (this.kind === 'boat') {
       ctx.fillStyle = grey(TRACK + 10); const sz = 56 * k, s = mix(-40, L.L - sz / 2 - 2, e), q = at(L, s);
       trackAround(ctx, L, [s - sz * 0.62, s + sz * 0.62], grown);
-      if (s > 0) craft(ctx, 'boat', q[0], H / 2 + Math.sin(T * 3) * 1.2, Math.sin(T * 2.4) * 0.05, sz, col, 5);
+      if (s > 0) craft(ctx, 'boat', q[0], H / 2 + Math.sin(T / PACE * 3) * 1.2, Math.sin(T / PACE * 2.4) * 0.05, sz, col, 5);
     } else if (this.kind === 'plane') {
       const sz = 46 * k, s = mix(-40, L.L - sz / 2 - 2, e), q = at(L, s);
       dashes(ctx, L, 0, s - sz * 0.7, grey(110), () => 1, 9, 9, 2);

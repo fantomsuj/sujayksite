@@ -8,13 +8,16 @@ const { ride } = Astro.props;
 <div class="title-line" data-ride={ride}><canvas aria-hidden="true"></canvas></div>
 
 <script>
-  import { TitleLine } from '../scripts/map/title-line.js';
+  import { PACE, TitleLine } from '../scripts/map/title-line.js';
 
   const box = document.querySelector<HTMLElement>('.title-line')!;
   const line = new TitleLine(box.querySelector('canvas'), box.dataset.ride);
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const SETTLED = 4;
-  let start = performance.now();
+  const SETTLED = 4 / PACE;
+  // Keep in step with the wipe that uncovers the page (.title-line ~ * in
+  // global.css), which may have started a moment before this script ran.
+  const wipe = document.getAnimations?.().find((a) => (a as CSSAnimation).animationName === 'wake');
+  let start = typeof wipe?.startTime === 'number' ? wipe.startTime : performance.now();
   let running = false;
 
   const loop = () => {
