@@ -5,6 +5,19 @@ import { nav } from '../data/site';
 const stops = nav.filter((item) => item.href !== '/');
 ---
 <Base home footerDelay={0.2}>
+  <!-- The landing plays on a first visit and on reload; coming back from another page, everything is already in place. -->
+  <script slot="backdrop" is:inline>
+    (() => {
+      let seen = false;
+      try {
+        seen = sessionStorage.getItem('map-seen') === '1' && performance.getEntriesByType('navigation')[0]?.type !== 'reload';
+        sessionStorage.setItem('map-seen', '1');
+      } catch {
+        // Storage is blocked: just play it.
+      }
+      if (!seen && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('landing');
+    })();
+  </script>
   <canvas slot="backdrop" class="map" aria-hidden="true"></canvas>
   <!-- Names of the stops on the map. The header has the same links for keyboards and screen readers. -->
   <div slot="backdrop" class="stops" aria-hidden="true">
@@ -18,7 +31,7 @@ const stops = nav.filter((item) => item.href !== '/');
     </p>
   </section>
   <img
-    class="sketch"
+    class="sketch appear"
     src="/i-think.jpg"
     width="483"
     height="378"
@@ -40,19 +53,9 @@ const stops = nav.filter((item) => item.href !== '/');
       map.frame(9, true);
       addEventListener('resize', () => map.frame(9, true));
     } else {
-      // The full arrival plays on the first visit and on reload. Coming back
-      // from another page, the wordmark is already parked.
-      const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
-      let seen = false;
-      try {
-        seen = sessionStorage.getItem('map-seen') === '1' && nav?.type !== 'reload';
-        sessionStorage.setItem('map-seen', '1');
-      } catch {
-        // Storage is blocked: just play the arrival.
-      }
-
       // The map's own clock: it stops while paused or in a hidden tab.
-      let t = seen ? ARRIVE + 1 : 0;
+      const page = document.documentElement.classList;
+      let t = page.contains('landing') ? 0 : ARRIVE + 1;
       let last = performance.now();
       let paused = false;
 
@@ -80,12 +83,17 @@ const stops = nav.filter((item) => item.href !== '/');
         const now = performance.now();
         if (!paused) t += Math.min((now - last) / 1000, 0.1);
         last = now;
+        if (t > ARRIVE) page.remove('landing');
         map.frame(t, false);
         // Vehicles move under a resting mouse, so keep checking what it is over.
         document.body.classList.toggle('on-ride', !paused && !!mouse && !!rideUnder(mouse));
         requestAnimationFrame(loop);
       };
       loop();
+
+      // Anyone in a hurry can skip the landing by scrolling, clicking or pressing a key.
+      const skip = () => (t = Math.max(t, ARRIVE + 0.1));
+      for (const type of ['wheel', 'touchmove', 'pointerdown', 'keydown']) addEventListener(type, skip, { passive: true, once: true });
 
       // Hovering or tapping a letter sends its train off.
       const poke = (e: PointerEvent) => {

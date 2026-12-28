@@ -68,14 +68,14 @@ export class Town {
 
     const cars = phone ? 3 : 4, seats = (n) => Array(n).fill(null);
     this.v = {
-      plane: { ln: this.land, s: this.land.L, st: 'dock', at: 'gate', seats: seats(8), top: 230, acc: 95, away: 5 },
-      ferry: { ln: this.ferry, s: 0, st: 'dock', at: 'pier', seats: seats(12), top: 44, acc: 22, away: 3.5, ang: null },
-      evtol: { ln: this.evtol, s: 0, st: 'dock', at: 'pad', seats: seats(6), top: 120, acc: 60, away: 4, ang: -0.5, lift: 0 },
+      plane: { ln: this.land, s: this.land.L - 300, st: 'in', at: null, seats: seats(8), top: 230, acc: 95, away: 5 },
+      ferry: { ln: this.ferry, s: 70, st: 'in', at: null, seats: seats(12), top: 44, acc: 22, away: 3.5, ang: null },
+      evtol: { ln: this.evtol, s: 110, st: 'in', at: null, seats: seats(6), top: 120, acc: 60, away: 4, ang: null, lift: 1 },
       shuttle: { ln: this.shuttle, s: this.shuttle.L * 0.3, st: 'in', at: null, cars: 3, seats: seats(3 * CAP), top: 130, acc: 70, away: 4 },
       loop: { ln: o, cars, seats: seats(cars * CAP), top: phone ? 80 : 105, acc: 60, st: 'dock', at: 's', stops: Object.fromEntries(ORDER.map((s) => [s, mid[s] + train(cars) / 2])) },
     };
     this.v.loop.s = this.v.loop.stops.s;
-    for (const [name, v] of Object.entries(this.v)) { v.name = name; v.c = PAGE[name] ? STOPS[PAGE[name]].hue : REST; v.vel = 0; v.dock = 0; v.next = 0; this.fill(v); }
+    for (const [name, v] of Object.entries(this.v)) { v.name = name; v.c = PAGE[name] ? STOPS[PAGE[name]].hue : REST; v.vel = v.st === 'in' ? v.top : 0; v.dock = 0; v.next = 0; this.fill(v); }
     // Some people are already mid-journey when the page opens.
     for (const page of PAGES) for (let j = 0; j < (phone ? 7 : 10); j++) {
       const start = PAGES[(PAGES.indexOf(page) + 1 + (j % 3)) % 4], p = { id: this.n++, to: page, plan: j < 5 ? this.leg(start, page) : this.leg(start, page).slice(page === 'projects' ? -1 : -1) };
@@ -210,7 +210,7 @@ export class Town {
       if (p?.hold) { v.seats[j] = null; this.arrive(p.hold); } // one foot in the door
       else if (p && (v.name === 'loop' ? p.plan[0] === '>' + v.at : !p.fresh)) cross(p);
     });
-    for (const p of this.people) if (p.spot?.[0] === this.nodes[v.at] || p.plan[0]?.startsWith(code) || (p.mode === 'walk' && p.plan[1]?.startsWith(code))) cross(p);
+    for (const p of this.people) if (p.mode !== 'run' && (p.spot?.[0] === this.nodes[v.at] || p.plan[0]?.startsWith(code) || (p.mode === 'walk' && p.plan[1]?.startsWith(code)))) cross(p);
     this.depart(v);
   }
   /** A tantrum in progress: how puffed up (0 to 1 and a bit over), how high off the ground, how squashed, and which way it leans. */
@@ -244,7 +244,7 @@ export class Town {
   }
   leave(p) { if (p.spot) { delete p.spot[0].taken[p.spot[1]]; p.spot = null; } }
   walk(p) {
-    if (p.mode === 'wait') return;
+    if (p.mode === 'wait' || p.mode === 'run') return;
     let go = (p.mode === 'board' ? 46 : p.pace) * DT;
     while (go > 0 && p.route.length) {
       const [x, y] = p.route[0], d = Math.hypot(x - p.x, y - p.y);
@@ -320,6 +320,7 @@ export class Town {
   crowd(ctx, show) {
     const r = this.k === 'phone' ? 2.3 : 2.5, by = {}, cross = []; ctx.globalAlpha = show;
     for (const p of this.people) {
+      if (p.mode === 'run') continue; // still on the way from the letters
       const inside = (p.out && this.t - p.out < 0.3) || (p.mode === 'board' && p.route.length === 1 && Math.hypot(p.route[0][0] - p.x, p.route[0][1] - p.y) < (p.v.name === 'plane' ? 3 : 5));
       const m = !inside && this.tantrum(p); if (m) { cross.push([p, m]); continue; }
       (by[inside ? '#000' : rgb(this.tint(mixC(STOPS[p.to].hue, [255, 255, 255], 0.25), p.to))] ||= []).push(p);
