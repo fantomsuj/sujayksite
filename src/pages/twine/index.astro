@@ -1,0 +1,33 @@
+---
+// Twine's support page, the Support URL in its App Store listing. Keep the address.
+import Base from '../../layouts/Base.astro';
+import { site } from '../../data/site';
+---
+<Base title="Twine help" description="Help with Twine, an iPhone app for remembering the people you meet.">
+  <h1 class="page-title appear">Twine</h1>
+  <div class="prose help appear" style="--delay: 0.1s">
+    <p>An iPhone app for remembering the people you meet, and where you met them.</p>
+    <p>
+      Need help, or have an idea? Write to me at{' '}
+      <a href={`mailto:${site.email}?subject=Twine`}>{site.email}</a>.
+    </p>
+
+    <h2>Someone is missing</h2>
+    <p>Twine only shows contacts it’s allowed to see. Open Settings on your iPhone, then Apps, Twine and Contacts, and choose Full Access.</p>
+
+    <h2>My calendar is missing</h2>
+    <p>Twine sees the calendars on your iPhone. To add Google or Outlook, open Settings, then Apps, Calendar and Calendar Accounts.</p>
+
+    <h2>Moving to a new iPhone</h2>
+    <p>In Twine, open Settings, then Backup and restore. Save a backup, then restore it on the new iPhone.</p>
+
+    <h2>Privacy</h2>
+    <p>Twine has no accounts and no servers. Read the <a href="/twine/privacy">privacy policy</a>.</p>
+  </div>
+</Base>
+
+<style>
+  .help {
+    max-width: 680px;
+  }
+</style>

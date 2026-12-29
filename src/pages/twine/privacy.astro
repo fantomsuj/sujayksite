@@ -1,0 +1,74 @@
+---
+// Twine's privacy policy. The app's Settings and its App Store listing link here, so keep the address.
+// Change it whenever something new leaves the phone (see AGENTS.md in the contacts-ios repo).
+import Base from '../../layouts/Base.astro';
+import { site } from '../../data/site';
+---
+<Base title="Twine privacy policy" description="What the Twine app does with your contacts, calendar and notes.">
+  <h1 class="page-title appear">Twine privacy</h1>
+  <div class="prose policy appear" style="--delay: 0.1s">
+    <p>
+      Twine is an iPhone app for remembering the people you meet. It has no accounts, no servers,
+      no ads and no analytics. I don’t collect your data, and I can’t see it. This policy took
+      effect on December 28, 2026.
+    </p>
+
+    <h2>What Twine uses, and why</h2>
+    <p>Twine asks before it uses any of these, except pictures, which you pick yourself. You can turn each one off in Settings.</p>
+    <ul>
+      <li><b>Contacts.</b> To list the people you’ve added and save changes you make. People are kept in Apple Contacts. Twine keeps its own copy of their details on your iPhone, so lists open quickly.</li>
+      <li><b>Calendar.</b> To find the event where you met someone, and to add events when you ask.</li>
+      <li><b>Location.</b> To suggest places around you when you add someone. Only while you use Twine, and only the place you tap is saved.</li>
+      <li><b>Microphone and speech.</b> To turn what you say into notes, on your iPhone. The audio isn’t kept.</li>
+      <li><b>Pictures.</b> Only the ones you choose or share to Twine. Text in a screenshot or flyer is read on your iPhone.</li>
+      <li><b>Notifications.</b> For reminders, which are scheduled on your iPhone.</li>
+    </ul>
+    <p>Notes, tags, reminders and everything else you add to Twine are stored on your iPhone. Tag suggestions come from Apple’s model on the phone.</p>
+
+    <h2>What can leave your iPhone</h2>
+    <p>None of it comes to me. It goes only where it needs to for something you use:</p>
+    <ul>
+      <li><b>Your iPhone’s backup.</b> If you back up your iPhone to iCloud or a computer, the backup includes Twine’s data.</li>
+      <li><b>Backups you save.</b> Twine can write a backup file to a folder you pick. The file isn’t encrypted, so choose a folder only you can open.</li>
+      <li><b>Apple Maps.</b> Gets your location when you ask for places near you, never who you’re adding.</li>
+      <li><b>Contacts and Calendar.</b> Changes you save there sync through the accounts you use, such as iCloud or Google.</li>
+      <li><b>Web pages.</b> When you save a link, your iPhone loads that page once to read its title.</li>
+      <li><b>Other apps.</b> When you tap to call, message, share or look someone up, that app or website gets what it needs, such as a phone number or a name.</li>
+      <li><b>Siri.</b> When you ask Siri about someone, Apple handles the request under its own privacy policy.</li>
+    </ul>
+    <p>I don’t sell data, track you, or share anything with advertisers or data brokers.</p>
+
+    <h2>Keeping and deleting</h2>
+    <ul>
+      <li>Your data stays until you delete it. Deleting someone in Twine removes them from Twine and Apple Contacts.</li>
+      <li>If you delete someone in Apple Contacts instead, Twine hides them and erases their notes after 90 days, in case the contact comes back.</li>
+      <li>Events and links saved in Twine can stay after a person is deleted. Deleting the app removes them.</li>
+      <li>Deleting Twine removes everything it stored on your iPhone. Apple Contacts, your calendar and backup files you saved stay where they are.</li>
+      <li>To take back a permission, open Settings on your iPhone, then Apps, then Twine.</li>
+    </ul>
+
+    <h2>If you write to me</h2>
+    <p>I get your email address and what you wrote, and use them only to reply and fix problems. Ask and I’ll delete them.</p>
+
+    <h2>Changes and questions</h2>
+    <p>
+      If this policy changes, the new version will be on this page with a new date. Questions:{' '}
+      <a href={`mailto:${site.email}?subject=Twine%20privacy`}>{site.email}</a>
+    </p>
+  </div>
+</Base>
+
+<style>
+  .policy {
+    max-width: 680px;
+  }
+
+  .policy li {
+    margin: 0 0 12px;
+  }
+
+  .policy b {
+    font-weight: 400;
+    color: var(--bright);
+  }
+</style>
