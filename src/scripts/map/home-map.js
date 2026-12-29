@@ -1,6 +1,6 @@
 /* The home page: letters of the wordmark are trains, and the town runs in the empty space beside it. */
-import { Town, STOPS } from './town.js';
-import { TRACK, tick, makeLine, at, track, car, holeOf, riders, dot, inOut, out, rgb, grey, mixC, mix, clamp, ramp, hash, sizeCanvas } from './ink.js';
+import { Town, STOPS, bob } from './town.js';
+import { TRACK, makeLine, at, track, car, holeOf, riders, dot, inOut, out, rgb, grey, mixC, mix, clamp, ramp, hash, sizeCanvas } from './ink.js';
 
 /** Letter skeletons in 1/600 em, origin at the h1 box. `pre`/`post` get filled in from the page's layout. */
 const LETTERS = [
@@ -14,12 +14,14 @@ const LETTERS = [
 /* The landing, in seconds, one thing at a time. The name is drawn as track and its trains pull in from left to right.
    Only when the last has stopped does the town appear, and a few passengers cross from the letters into it. */
 const BEAT = 0.4; // between one letter and the next
-const RUN_IN = 1; // how long a letter's train takes to pull in
+const RUN_IN = 1.35; // how long a letter's train takes to pull in
 const NTH = { S: 0, U: 1, J: 2, A: 3, Y: 4, K: 5 };
-const stops = (k) => 0.5 + BEAT * NTH[k] + RUN_IN;
-const TOWN = stops('K') + 0.5; // the town starts to appear
+const stops = (k) => 0.4 + BEAT * NTH[k] + RUN_IN;
+const TOWN = stops('K') + 0.3; // the town starts to appear
 /** Everyone is in town and the page is itself; and the time between letters leaving on their own. */
-export const ARRIVE = 6.6;
+export const ARRIVE = 7;
+/** Starts and stops gently; glide takes longer over the stop. */
+const soft = (u) => u * u * (3 - 2 * u), glide = (u) => 1 - (1 - soft(u)) ** 1.6;
 const EVERY = 14;
 const hueOf = (p) => mixC(STOPS[p.to].hue, [255, 255, 255], 0.25);
 
@@ -127,12 +129,12 @@ export class HomeMap {
 
   /** The dash from the letters into town. They scurry in little hops, and turn the colour of wherever they are going next. */
   dash(ctx, T) {
-    const r = this.kind === 'phone' ? 2.3 : 2.5;
+    const R = this.kind === 'phone' ? 2.3 : 2.5;
     for (const o of this.runners) {
       if (T < o.t0) continue;
-      const e = ramp(T, o.t0, o.t1); let go = o.len * (e * e * (3 - 2 * e) * 0.5 + e * 0.5), i = 0;
+      const e = ramp(T, o.t0, o.t1), r = R * soft(ramp(T, o.t0, o.t0 + 0.3)); let go = o.len * soft(e), i = 0;
       while (i < o.lens.length - 1 && go > o.lens[i]) go -= o.lens[i++];
-      const [a, b] = [o.path[i], o.path[i + 1]], u = clamp(go / (o.lens[i] || 1)), hop = [0, 2.6, 3.4, 1.2][(Math.round(T * 12) + o.p.id) % 4];
+      const [a, b] = [o.path[i], o.path[i + 1]], u = clamp(go / (o.lens[i] || 1)), hop = 1.8 * bob(T, o.p.id) * ramp(e, 1, 0.9);
       ctx.fillStyle = rgb(mixC(o.c, hueOf(o.p), ramp(e, 0.3, 0.9))); ctx.beginPath(); dot(ctx, mix(a[0], b[0], u), mix(a[1], b[1], u) - hop, r, o.p.id); ctx.fill();
     }
   }
@@ -151,35 +153,36 @@ export class HomeMap {
   frame(t, still) {
     if (!this.size || this.size !== [this.body.clientWidth, this.body.offsetHeight, innerWidth].join()) { this.layout(); this.last = -1; }
     if (t > this.auto && !still) { this.auto = t + EVERY; this.send(this.order[this.n++ % 6], t); }
-    const T = tick(t); if (T === this.last) return; this.last = T;
+    const T = t; if (T === this.last || (T > this.last && T - this.last < 0.01)) return; // 60 or so a second is plenty
+    this.last = T;
     const { W, H, z, tw, kind, small } = this, dpr = sizeCanvas(this.cv, W, H), ctx = this.cv.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-    const grow = still ? 1 : out(ramp(T, 0.1, 2)), laid = still ? 1 : out(ramp(T, TOWN, TOWN + 1.4)), show = still ? 1 : ramp(T, TOWN + 0.2, TOWN + 1.2);
+    const grow = still ? 1 : out(ramp(T, 0.1, 2)), laid = still ? 1 : inOut(ramp(T, TOWN - 0.2, TOWN + 1.8)), show = still ? 1 : soft(ramp(T, TOWN + 0.2, TOWN + 1.6));
 
     // Runners who have reached their stop join the crowd there.
     this.runners = this.runners.filter((o) => still || T >= o.t1 ? ((o.p.mode = 'wait'), false) : true);
-    const town = this.town, clock = still ? 6 : Math.max(0, T - TOWN - 0.6); while (town.t < clock - 0.01) { if (clock - town.t > 30 && !still) town.t = clock - 1; town.step(); }
-    // Water: little pen strokes that shift every half second.
+    const town = this.town, clock = still ? 6 : Math.max(0, T - TOWN - 0.6); while (town.t < clock - 1e-4) { if (clock - town.t > 30 && !still) town.t = clock - 1; town.step(Math.min(1 / 30, clock - town.t)); }
+    // Water: little pen strokes that rock to and fro.
     ctx.lineCap = 'round'; ctx.lineWidth = 1.5;
     this.waves.forEach(([x, y, i, near]) => {
       const a = show * ramp(show, hash(i) * 0.6, 1) * (0.25 + 0.6 * clamp(near)); if (!a) return;
-      const f = Math.floor(T * 2 + hash(i) * 4) % 4, l = 6 + hash(i + 3) * 5, dx = [0, 1.5, 3, 1.5][f];
+      const l = 6 + hash(i + 3) * 5, dx = 1.5 + 1.5 * Math.sin(T * 2.2 + hash(i) * 6.3);
       ctx.strokeStyle = grey(110, a); ctx.beginPath(); ctx.moveTo(x - l + dx, y); ctx.quadraticCurveTo(x - l / 2 + dx, y - 3.4, x + dx, y); ctx.quadraticCurveTo(x + l / 2 + dx, y + 3.4, x + l + dx, y); ctx.stroke();
     });
     // Letter trains: pull in on load, then leave when sent.
     const all = this.letters.map((L) => {
       const e = this.gone[L.k] === undefined ? 99 : Math.max(0, T - this.gone[L.k]), far = L.line.L - L.line.L0 + 40, back = L.line.L0 * 0.9 + L.run;
-      let off = 0, heat = 0;
+      let off = 0, heat = 0, seen = 1;
       if (T < ARRIVE && !still) { // easing gently to a stop
-        const end = stops(L.k), u = ramp(T, end - RUN_IN, end) - 1;
-        off = -Math.min(back, 900) * u * u; heat = 1 - ramp(T, end + 0.2, end + 1);
+        const end = stops(L.k), go = end - RUN_IN;
+        off = -Math.min(back, 900) * (1 - glide(ramp(T, go, end))); heat = 1 - soft(ramp(T, end, end + 1)); seen = soft(ramp(T, go, go + 0.35));
       }
       else if (e < 2.4) { off = (e / 2.4) ** 2.2 * Math.min(far, 2200); heat = ramp(e, 0, 0.25); }
       else if (e < 4.2) { off = -Math.min(back, 1100) * (1 - out(ramp(e, 2.4, 4.2))); heat = 1; }
       else heat = 1 - ramp(e, 4.5, 5.2);
-      return { L, off, heat, ...this.consist(L, off) };
+      return { L, off, heat, seen, ...this.consist(L, off) };
     });
-    all.push({ L: this.bar, off: 0, heat: !still && T < stops('A') - 0.2 ? 0 : all[3].heat, ...this.consist(this.bar, 0) });
+    all.push({ L: this.bar, off: 0, heat: all[3].heat, seen: still ? 1 : soft(ramp(T, stops('A') - 0.5, stops('A'))), ...this.consist(this.bar, 0) });
 
     // Tracks. Above the wordmark they fade out before they reach the navigation, unless a train is on them.
     const top = this.h.y, fade = (c, a) => { const g = ctx.createLinearGradient(0, top - 70 * z - 14, 0, top + 4); g.addColorStop(0, rgb(c, a * 0)); g.addColorStop(1, rgb(c, a)); return g; };
@@ -197,10 +200,11 @@ export class HomeMap {
 
     if (show) town.rides(ctx, show);
     const shade = (x) => mix(194, 222, clamp((x - this.h.x) / (1280 * z)));
-    for (const o of all) if (o.heat > 0) {
+    for (const o of all) if (o.heat > 0 && o.seen > 0) {
       const { line } = o.L, mid = at(line, (line.L0 + line.L1) / 2)[0], g = shade(mid);
+      ctx.globalAlpha = o.seen;
       if (o.off) for (const [a, b, sd] of o.cs) { ctx.fillStyle = '#000'; if (car(ctx, line, a - 2, b + 2, o.w + 4, sd)) ctx.fill(); }
-      ctx.globalAlpha = ramp(o.heat, 0, 0.5); ctx.fillStyle = rgb(mixC([g, g, g], line.color, ramp(o.heat, 0.3, 1)));
+      ctx.globalAlpha = o.seen * ramp(o.heat, 0, 0.5); ctx.fillStyle = rgb(mixC([g, g, g], line.color, ramp(o.heat, 0.3, 1)));
       for (const [a, b, sd] of o.cs) if (car(ctx, line, a, b, o.w, sd)) ctx.fill();
       riders(ctx, line, o.cs, o.w, ramp(o.heat, 0.2, 0.8)); ctx.globalAlpha = 1;
     }

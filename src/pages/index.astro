@@ -84,9 +84,8 @@ const stops = nav.filter((item) => item.href !== '/');
         if (!paused && rideUnder(e)) e.preventDefault();
       });
 
-      const loop = () => {
-        const now = performance.now();
-        if (!paused) t += Math.min((now - last) / 1000, 0.1);
+      const loop = (now: number) => {
+        if (!paused) t += Math.min(Math.max(now - last, 0) / 1000, 0.1);
         last = now;
         if (t > ARRIVE) page.remove('landing');
         map.frame(t, false);
@@ -94,7 +93,7 @@ const stops = nav.filter((item) => item.href !== '/');
         document.body.classList.toggle('on-ride', !paused && !!mouse && !!rideUnder(mouse));
         requestAnimationFrame(loop);
       };
-      loop();
+      requestAnimationFrame(loop);
 
       // Hovering or tapping a letter sends its train off.
       const poke = (e: PointerEvent) => {

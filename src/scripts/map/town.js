@@ -2,10 +2,12 @@
    Every dot is one passenger with an itinerary: they arrive at one stop, take the loop to another, and leave by the ride there. */
 import { INK, REST, makeLine, at, track, car, craft, evtol, pad, dashes, dot, headOf, trainAt, seat, rgb, grey, mixC, mix, clamp, ramp, hash } from './ink.js';
 
-const DT = 1 / 12;
+const POSE = 1 / 12; // a tantrum is acted out in drawings, twelve a second
 /** One rule: every stop is a page of the site, with the ride that page's title line uses. Dots wear the colour of the stop they are heading for. */
 export const STOPS = { projects: { ride: 'shuttle', hue: INK.red }, interests: { ride: 'ferry', hue: INK.ochre }, about: { ride: 'evtol', hue: INK.green }, now: { ride: 'plane', hue: INK.blue } };
 const PAGES = Object.keys(STOPS), PAGE = { shuttle: 'projects', ferry: 'interests', plane: 'now', evtol: 'about' };
+/** The little bounce in a passenger's step. */
+export const bob = (t, id) => 1.6 * Math.sin(t * 8 + id) ** 2;
 const FULL = 80; // nobody else comes to town past this many
 const CAP = 8, ORDER = ['n', 'e', 's', 'w'];
 
@@ -131,16 +133,16 @@ export class Town {
     return { x: q[0], y: q[1], a: headOf(q), size: (this.k === 'phone' ? 48 : 58) * mix(0.84, 1.16, ground) };
   }
 
-  /* ---------- one tick of town life ---------- */
-  step() {
-    this.t += DT; const t = this.t;
+  /* ---------- a moment of town life, in seconds ---------- */
+  step(dt = POSE) {
+    this.t += dt; const t = this.t;
     for (const v of Object.values(this.v)) {
       if (v.st === 'dock') { this.exchange(v); continue; }
       if (v.st === 'away') { if (t > v.back) this.enter(v); continue; }
       if (v.name === 'evtol') { // straight up before it goes, straight down once it is back
-        const want = headOf(at(v.ln, v.s), v.st === 'in'), a = v.ang ?? want, df = Math.atan2(Math.sin(want - a), Math.cos(want - a)); v.ang = a + clamp(df, -0.2, 0.2);
-        if (v.st === 'out' && v.lift < 1) { v.lift = Math.min(1, v.lift + DT / 1.6); continue; }
-        if (v.st === 'in' && v.s <= 0) { v.lift = Math.max(0, v.lift - DT / 1.6); if (!v.lift) this.dock(v, 'pad'); continue; }
+        const want = headOf(at(v.ln, v.s), v.st === 'in'), a = v.ang ?? want, df = Math.atan2(Math.sin(want - a), Math.cos(want - a)); v.ang = a + clamp(df, -2.4 * dt, 2.4 * dt);
+        if (v.st === 'out' && v.lift < 1) { v.lift = Math.min(1, v.lift + dt / 1.6); continue; }
+        if (v.st === 'in' && v.s <= 0) { v.lift = Math.max(0, v.lift - dt / 1.6); if (!v.lift) this.dock(v, 'pad'); continue; }
       }
       const L = v.ln.L, hop = v.name === 'evtol'; let goal, dir = 1;
       if (v.name === 'loop') { const g = v.stops[v.to]; goal = v.s + this.wrap(g - v.s); if (goal - v.s > L - 4 && v.vel < 20) goal = v.s; }
@@ -149,13 +151,13 @@ export class Town {
       const left = Math.abs(goal - v.s), stopping = v.name === 'loop' || v.st === 'in';
       let top = v.top; if (v.name === 'plane' && v.st === 'out' && v.s < (this.k === 'full' ? 230 : 200)) top = 62; // taxi first
       const rush = v.rush ? 1.7 : 1, acc = v.acc * rush;
-      v.vel = Math.min(top * rush, v.vel + acc * DT, stopping ? Math.sqrt(2 * acc * 0.75 * left) + 3 : 1e9);
-      const d = Math.min(left, v.vel * DT); v.s += d * dir;
+      v.vel = Math.min(top * rush, v.vel + acc * dt, stopping ? Math.sqrt(2 * acc * 0.75 * left) + 3 : 1e9);
+      const d = Math.min(left, v.vel * dt); v.s += d * dir;
       if (v.name === 'loop') { if (left - d < 0.5) { v.s = v.stops[v.to]; this.dock(v, v.to); } }
       else if (left - d < 0.5) { if (hop && v.st === 'in') { v.s = 0; v.vel = 0; } else if (v.st === 'in') this.dock(v, v.name === 'plane' ? 'gate' : v.name === 'ferry' ? 'pier' : 'rail'); else { v.st = 'away'; v.rush = false; v.back = t + v.away; } }
-      if (v.name === 'ferry') { const want = headOf(at(v.ln, v.s), v.st === 'in'), a = v.ang ?? want, df = Math.atan2(Math.sin(want - a), Math.cos(want - a)); v.ang = a + clamp(df, -0.13, 0.13); }
+      if (v.name === 'ferry') { const want = headOf(at(v.ln, v.s), v.st === 'in'), a = v.ang ?? want, df = Math.atan2(Math.sin(want - a), Math.cos(want - a)); v.ang = a + clamp(df, -1.56 * dt, 1.56 * dt); }
     }
-    for (const p of this.people) this.walk(p);
+    for (const p of this.people) this.walk(p, dt);
     this.people = this.people.filter((p) => !p.gone);
   }
   enter(v) { this.fill(v); v.st = 'in'; v.vel = v.top; if (v.name === 'plane') { v.ln = this.land; v.s = 0; } else if (v.name === 'ferry') v.ang = null; else if (v.name === 'evtol') { v.ang = null; v.lift = 1; } }
@@ -216,7 +218,7 @@ export class Town {
   /** A tantrum in progress: how puffed up (0 to 1 and a bit over), how high off the ground, how squashed, and which way it leans. */
   tantrum(p) {
     if (!(p.mad > this.t && this.t >= p.sulk)) return null;
-    const f = Math.round((this.t - p.sulk) / DT), end = Math.round((p.mad - this.t) / DT), b = (f + p.id) % 4;
+    const f = Math.round((this.t - p.sulk) / POSE), end = Math.round((p.mad - this.t) / POSE), b = (f + p.id) % 4;
     return { f, puff: [0.35, 0.8, 1.25, 1.1][f] ?? [0.15, 0.4, 0.75][end - 1] ?? 1, up: [0, 0.9, 1, 0.3][b], squash: [0.18, -0.1, -0.05, 0.04][b], lean: ((f + p.id) >> 2) & 1 ? 1 : -1 };
   }
 
@@ -243,9 +245,9 @@ export class Town {
     p.pace = 30 + this.rnd() * 16;
   }
   leave(p) { if (p.spot) { delete p.spot[0].taken[p.spot[1]]; p.spot = null; } }
-  walk(p) {
+  walk(p, dt) {
     if (p.mode === 'wait' || p.mode === 'run') return;
-    let go = (p.mode === 'board' ? 46 : p.pace) * DT;
+    let go = (p.mode === 'board' ? 46 : p.pace) * dt;
     while (go > 0 && p.route.length) {
       const [x, y] = p.route[0], d = Math.hypot(x - p.x, y - p.y);
       if (d <= go) { p.x = x; p.y = y; go -= d; p.route.shift(); } else { p.x += ((x - p.x) / d) * go; p.y += ((y - p.y) / d) * go; go = 0; }
@@ -292,7 +294,7 @@ export class Town {
     if (f.st !== 'away') {
       const o = this.pose(f);
       if (f.vel > 8) {
-        ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.a); ctx.strokeStyle = grey(140); ctx.lineWidth = 1.6; const q = Math.floor(this.t * 4) % 3;
+        ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.a); ctx.strokeStyle = grey(140); ctx.lineWidth = 1.6; const q = 1 + Math.sin(this.t * 6);
         for (let i = 0; i < 3; i++) { const x = -o.size * (0.6 + i * 0.16) - q * 2, y = o.size * (0.1 + i * 0.07); ctx.globalAlpha = show * (0.8 - i * 0.24); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 7, y + 3); ctx.moveTo(x, -y); ctx.lineTo(x - 7, -y - 3); ctx.stroke(); }
         ctx.restore(); ctx.globalAlpha = show;
       }
@@ -325,7 +327,7 @@ export class Town {
       const m = !inside && this.tantrum(p); if (m) { cross.push([p, m]); continue; }
       (by[inside ? '#000' : rgb(this.tint(mixC(STOPS[p.to].hue, [255, 255, 255], 0.25), p.to))] ||= []).push(p);
     }
-    for (const [c, ps] of Object.entries(by)) { ctx.fillStyle = c; ctx.beginPath(); for (const p of ps) { const j = p.mode === 'wait' ? 0.5 : 1.3, k = Math.floor(this.t * (p.mode === 'wait' ? 2 : 12)); dot(ctx, p.x + (hash(p.id + k) - 0.5) * j, p.y + (hash(p.id + k + 9) - 0.5) * j, r, p.id); } ctx.fill(); }
+    for (const [c, ps] of Object.entries(by)) { ctx.fillStyle = c; ctx.beginPath(); for (const p of ps) dot(ctx, p.x, p.y - (p.mode === 'wait' ? 0 : bob(this.t, p.id)), r, p.id); ctx.fill(); }
     for (const [p, m] of cross.sort((a, b) => a[0].y - b[0].y)) this.sulker(ctx, p, m, r);
     ctx.globalAlpha = 1;
   }
