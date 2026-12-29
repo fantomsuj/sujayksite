@@ -386,12 +386,16 @@ h2.bold {
   white-space: nowrap;
   opacity: 0;
   transition:
-    opacity 0.5s steps(6) 1.4s,
+    opacity 0.9s ease,
     color var(--blink);
 }
 
 .map-ready .stop {
   opacity: 1;
+}
+
+.landing .stop {
+  opacity: 0;
 }
 
 .stop::before {
@@ -612,6 +616,23 @@ body.home .site-footer div:last-child {
 
 .js .title-line ~ * .appear.in:not(.late) {
   animation: none;
+}
+
+/* First landing: the name comes first, then the words, then the picture. */
+.landing .appear {
+  animation: ink-in 1s ease-out var(--delay, 0s) both;
+}
+
+.landing .tagline {
+  --delay: 3.3s;
+}
+
+.landing .sketch {
+  --delay: 3.8s;
+}
+
+.landing .home .site-footer {
+  --delay: 4s !important;
 }
 
 @keyframes ink-in {

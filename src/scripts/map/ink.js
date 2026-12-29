@@ -35,15 +35,23 @@ function at(line, s) {
   const f = clamp(s / line.ds, 0, line.n - 1e-6), i = Math.floor(f), t = f - i, a = line.p[i], b = line.p[i + 1];
   return [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t), mix(a[3], b[3], t)];
 }
+/** Half-widths of the stroke's two sides at each point. The unevenness never changes, so it is worked out once. */
+function edges(line) {
+  const h = line.width / 2, k = line.width / 7, e = new Float32Array(line.n * 2 + 2);
+  for (let i = 0; i <= line.n; i++) {
+    const s = (i * line.ds) / k, sw = noise(s / 34, line.seed) * 0.6;
+    for (const j of [0, 1]) e[i * 2 + j] = h + (sw + noise(s / 5, line.seed + 1 + j) * 0.55) * k;
+  }
+  return e;
+}
 /** Uneven felt-tip stroke between s0 and s1. */
 function track(ctx, line, s0, s1) {
   s0 = Math.max(0, s0); s1 = Math.min(line.L, s1);
   if (s1 - s0 < 3) return;
-  const h = line.width / 2, k = line.width / 7, back = [], i0 = Math.ceil(s0 / line.ds), i1 = Math.floor(s1 / line.ds);
+  const e = (line.edges ??= edges(line)), back = [], i0 = Math.ceil(s0 / line.ds), i1 = Math.floor(s1 / line.ds);
   ctx.beginPath();
   for (let i = i0; i <= i1; i++) {
-    const q = line.p[i], s = (i * line.ds) / k, sw = noise(s / 34, line.seed) * 0.6;
-    const a = h + (sw + noise(s / 5, line.seed + 1) * 0.55) * k, b = h + (sw + noise(s / 5, line.seed + 2) * 0.55) * k;
+    const q = line.p[i], a = e[i * 2], b = e[i * 2 + 1];
     ctx.lineTo(q[0] + q[2] * a, q[1] + q[3] * a); back.push(q[0] - q[2] * b, q[1] - q[3] * b);
   }
   for (let i = back.length - 2; i >= 0; i -= 2) ctx.lineTo(back[i], back[i + 1]);
